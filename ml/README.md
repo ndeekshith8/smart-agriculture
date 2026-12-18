@@ -1,0 +1,71 @@
+# Crop disease model workspace
+
+This folder contains the isolated research and training pipeline for crop image classification. It is separate from the FastAPI runtime so training dependencies do not make the web API large or difficult to deploy.
+
+## Environment
+
+Use Python 3.11 or 3.12 for the training environment.
+
+```bash
+python -m venv .venv-ml
+# Windows PowerShell
+.venv-ml\Scripts\Activate.ps1
+# macOS / Linux
+source .venv-ml/bin/activate
+
+python -m pip install --upgrade pip
+pip install -r ml/requirements.txt
+```
+
+## Dataset preparation
+
+Do not commit downloaded image datasets or model weights to Git. Keep local copies under `ml/data/raw/`.
+
+1. Review `ml/dataset_sources.csv` and the original source licence.
+2. Prepare a CSV using `ml/manifest_template.csv`.
+3. Each row must identify the image, crop, condition, source, original image ID, plant/capture group and split.
+4. Keep every augmented version or repeated photo of the same plant in the same split.
+5. Validate the manifest before training.
+
+```bash
+python -m ml.prepare_manifest ^
+  --manifest ml/data/manifest.csv ^
+  --dataset-root ml/data/raw ^
+  --commercial-use ^
+  --output ml/data/clean_manifest.csv
+```
+
+Remove `--commercial-use` only for a clearly non-commercial research run. The commercial flag rejects sources that are not cleared for commercial training. A dataset marked `legal_review_required` must not be used in a commercial model until the licence has been reviewed and recorded.
+
+## Train the baseline
+
+```bash
+python ml/train_classifier.py ^
+  --manifest ml/data/clean_manifest.csv ^
+  --dataset-root ml/data/raw ^
+  --output ml/checkpoints/mobilenet_v3_small.pt ^
+  --epochs 25
+```
+
+The baseline uses MobileNetV3-Small at 224 × 224 pixels. It saves the best checkpoint based on validation macro F1 and reports test accuracy and macro F1.
+
+## Evaluate and inspect a sample
+
+```bash
+python ml/evaluate_classifier.py ^
+  --manifest ml/data/clean_manifest.csv ^
+  --dataset-root ml/data/raw ^
+  --checkpoint ml/checkpoints/mobilenet_v3_small.pt ^
+  --split test ^
+  --output ml/runs/evaluation
+
+python ml/predict.py ^
+  --image path/to/a/test-image.jpg ^
+  --checkpoint ml/checkpoints/mobilenet_v3_small.pt
+```
+
+The prediction script is for model development only. Its softmax scores are not calibrated probabilities and must not be shown to farmers as a diagnosis.
+
+## Important
+
+A high random-split accuracy is not evidence that a model works in farmers' fields. Complete the independent field evaluation, calibration, crop-mismatch checks and out-of-distribution tests in [the AI disease model plan](../docs/AI_DISEASE_MODEL_PLAN.md) before connecting a model to the application. The production API intentionally continues to return `not_configured` until those gates are met.
