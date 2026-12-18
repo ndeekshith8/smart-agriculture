@@ -5,20 +5,22 @@ import MarketAndProfit from "./MarketAndProfit.jsx";
 import WeatherWorkspace from "./WeatherWorkspace.jsx";
 import DiseaseReportWorkspace from "./DiseaseReportWorkspace.jsx";
 import ExpertWorkspace from "./ExpertWorkspace.jsx";
+import { LanguageSwitcher, useLanguage } from "./i18n.jsx";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 const soilOptions = [
-  ["red", "Red soil"], ["black", "Black soil"], ["sandy", "Sandy soil"],
-  ["red_sandy", "Red and sandy"], ["clay", "Clay soil"], ["other", "Other"],
+  ["red", "farm.redSoil"], ["black", "farm.blackSoil"], ["sandy", "farm.sandySoil"],
+  ["red_sandy", "farm.redSandySoil"], ["clay", "farm.claySoil"], ["other", "farm.other"],
 ];
 const waterOptions = [
-  ["borewell", "Borewell"], ["canal", "Canal"], ["rainwater", "Rainwater"],
-  ["river", "River"], ["lake_pond", "Lake or pond"], ["other", "Other"],
+  ["borewell", "farm.borewell"], ["canal", "farm.canal"], ["rainwater", "farm.rainwater"],
+  ["river", "farm.river"], ["lake_pond", "farm.lakePond"], ["other", "farm.other"],
 ];
-const cropOptions = ["Paddy", "Cotton", "Maize", "Chilli", "Groundnut", "Turmeric",
-  "Sugarcane", "Pulses", "Vegetables", "Other"];
-const seasonOptions = [["kharif", "Kharif"], ["rabi", "Rabi"], ["zaid", "Zaid"],
-  ["perennial", "Perennial"], ["other", "Not sure"]];
+const cropOptions = [["Paddy", "crops.paddy"], ["Cotton", "crops.cotton"], ["Maize", "crops.maize"],
+  ["Chilli", "crops.chilli"], ["Groundnut", "crops.groundnut"], ["Turmeric", "crops.turmeric"],
+  ["Sugarcane", "crops.sugarcane"], ["Pulses", "crops.pulses"], ["Vegetables", "crops.vegetables"], ["Other", "crops.other"]];
+const seasonOptions = [["kharif", "farm.kharif"], ["rabi", "farm.rabi"], ["zaid", "farm.zaid"],
+  ["perennial", "farm.perennial"], ["other", "farm.notSure"]];
 
 async function apiRequest(path, { method = "GET", body, token, responseType = "json", headers: extraHeaders = {} } = {}) {
   const headers = { ...extraHeaders };
@@ -48,6 +50,7 @@ function today() {
 }
 
 export default function App() {
+  const { language, setLanguage, t } = useLanguage();
   const [authMode, setAuthMode] = useState("register");
   const [accessToken, setAccessToken] = useState("");
   const [refreshToken, setRefreshToken] = useState("");
@@ -71,6 +74,7 @@ export default function App() {
     sessionStorage.setItem("sa_access_token", session.access_token);
     sessionStorage.setItem("sa_refresh_token", session.refresh_token);
     setUser(session.user);
+    setLanguage(session.user.preferred_language || "te");
   }
 
   function clearSession() {
@@ -137,6 +141,7 @@ export default function App() {
         }
         if (mounted) {
           setUser(profile);
+          setLanguage(profile.preferred_language || "te");
           setShowMarketplace(profile.role === "owner");
           setAccessToken(token);
           setRefreshToken(sessionStorage.getItem("sa_refresh_token") || "");
@@ -161,6 +166,12 @@ export default function App() {
       saveSession(renewed);
       return apiRequest(path, { ...options, token: renewed.access_token });
     }
+  }
+
+  async function updateLanguagePreference(nextLanguage) {
+    await authenticatedRequest("/auth/preferences", {
+      method: "PATCH", body: { preferred_language: nextLanguage },
+    });
   }
 
   async function handleAuth(event) {
@@ -316,13 +327,13 @@ export default function App() {
       <main className="auth-shell">
         <header className="app-header">
           <a className="brand" href="/"><span className="brand-icon">SA</span> Smart Agriculture</a>
-          <span className="header-note">Simple tools for everyday farm work</span>
+          <span className="header-note">{t("auth.intro")}</span><LanguageSwitcher />
         </header>
         <section className="auth-layout">
           <div className="auth-intro">
-            <p className="eyebrow">Welcome to your farm workspace</p>
-            <h1>Plan your crop, one step at a time.</h1>
-            <p>Save your farm details first. Then choose a crop and keep its progress in one place.</p>
+            <p className="eyebrow">{t("auth.welcome")}</p>
+            <h1>{t("auth.title")}</h1>
+            <p>{t("auth.intro")}</p>
             <div className="intro-points">
               <span>01 <b>Farm details</b></span>
               <span>02 <b>Choose a crop</b></span>
@@ -331,20 +342,20 @@ export default function App() {
           </div>
           <section className="auth-card">
             <div className="auth-tabs">
-              <button className={authMode === "register" ? "active" : ""} onClick={() => {setAuthMode("register");setError("");setNotice("");}}>Farmer</button>
-              <button className={authMode === "owner-register" ? "active" : ""} onClick={() => {setAuthMode("owner-register");setError("");setNotice("");}}>Equipment owner</button>
-              <button className={authMode === "expert-register" ? "active" : ""} onClick={() => {setAuthMode("expert-register");setError("");setNotice("");}}>Agricultural expert</button>
-              <button className={authMode === "login" || authMode === "owner-status" || authMode === "expert-status" ? "active" : ""} onClick={() => {setAuthMode("login");setError("");setNotice("");}}>Sign in</button>
+              <button className={authMode === "register" ? "active" : ""} onClick={() => {setAuthMode("register");setError("");setNotice("");}}>{t("auth.farmer")}</button>
+              <button className={authMode === "owner-register" ? "active" : ""} onClick={() => {setAuthMode("owner-register");setError("");setNotice("");}}>{t("auth.owner")}</button>
+              <button className={authMode === "expert-register" ? "active" : ""} onClick={() => {setAuthMode("expert-register");setError("");setNotice("");}}>{t("auth.expert")}</button>
+              <button className={authMode === "login" || authMode === "owner-status" || authMode === "expert-status" ? "active" : ""} onClick={() => {setAuthMode("login");setError("");setNotice("");}}>{t("auth.signIn")}</button>
             </div>
-            <h2>{authMode === "register" ? "Create your farmer account" : authMode === "owner-register" ? "Apply as an equipment owner" : authMode === "owner-status" ? "Check your owner application" : authMode === "expert-register" ? "Apply as an agricultural expert" : authMode === "expert-status" ? "Check your expert application" : "Welcome back"}</h2>
-            <p className="form-help">{authMode === "register" ? "Enter your details to get started." : authMode === "owner-register" ? "Send your details for review. Owner access is enabled only after approval." : authMode === "owner-status" || authMode === "expert-status" ? "Use the same mobile number or email and password from your application." : authMode === "expert-register" ? "Submit your qualifications for administrator review. Expert access is enabled only after verification." : "Sign in to open your workspace."}</p>
+            <h2>{authMode === "register" ? t("auth.createFarmer") : authMode === "owner-register" ? t("auth.applyOwner") : authMode === "owner-status" ? t("auth.checkOwner") : authMode === "expert-register" ? t("auth.applyExpert") : authMode === "expert-status" ? t("auth.checkExpert") : t("auth.signIn")}</h2>
+            <p className="form-help">{authMode === "register" ? t("auth.enterDetails") : authMode === "owner-register" ? t("auth.ownerHelp") : authMode === "owner-status" || authMode === "expert-status" ? t("auth.applicationHelp") : authMode === "expert-register" ? t("auth.expertHelp") : t("auth.signInHelp")}</p>
             {notice && <p className="message success">{notice}</p>}
             <form onSubmit={handleAuth} className="form-stack">
               {authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? (
                 <>
-                  <label>Full name<input name="full_name" autoComplete="name" minLength="2" maxLength="120" required /></label>
-                  <label>Mobile number<input name="phone_number" type="tel" placeholder="+91 9876543210" autoComplete="tel" required /></label>
-                  <label>Email address <span className="optional">(optional)</span><input name="email" type="email" autoComplete="email" /></label>
+                  <label>{t("auth.fullName")}<input name="full_name" autoComplete="name" minLength="2" maxLength="120" required /></label>
+                  <label>{t("auth.mobile")}<input name="phone_number" type="tel" placeholder="+91 9876543210" autoComplete="tel" required /></label>
+                  <label>{t("auth.email")} <span className="optional">({t("common.optional")})</span><input name="email" type="email" autoComplete="email" /></label>
                   {authMode === "expert-register" && (
                     <>
                       <label>Specialization<input name="specialization" required minLength="2" maxLength="160" placeholder="For example: Plant pathology" /></label>
@@ -362,27 +373,27 @@ export default function App() {
                       <label>Business name <span className="optional">(optional)</span><input name="business_name" maxLength="160" /></label>
                       <label>Registration reference <span className="optional">(optional)</span><input name="registration_reference" maxLength="100" placeholder="Business or registration number" /></label>
                       <p className="field-group-title">Where do you provide equipment services?</p>
-                      <label>Village<input name="service_village" required /></label>
-                      <label>Mandal / Taluk<input name="service_mandal" required /></label>
-                      <label>District<input name="service_district" required /></label>
-                      <label>State<input name="service_state" required /></label>
+                      <label>{t("farm.village")}<input name="service_village" required /></label>
+                      <label>{t("farm.mandal")}<input name="service_mandal" required /></label>
+                      <label>{t("farm.district")}<input name="service_district" required /></label>
+                      <label>{t("farm.state")}<input name="service_state" required /></label>
                     </>
                   )}
-                  <label>Preferred language<select name="preferred_language" defaultValue="te"><option value="te">తెలుగు (Telugu)</option><option value="hi">हिन्दी (Hindi)</option><option value="en">English</option></select></label>
+                  <label>{t("auth.preferredLanguage")}<select name="preferred_language" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="te">తెలుగు (Telugu)</option><option value="hi">हिन्दी (Hindi)</option><option value="en">English</option></select></label>
                 </>
               ) : (
                 <label>Mobile number or email<input name="identifier" autoComplete="username" required /></label>
               )}
-              <label>Password<input name="password" type="password" minLength={authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? 10 : 1} autoComplete={authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? "new-password" : "current-password"} required /></label>
-              {(authMode === "register" || authMode === "owner-register" || authMode === "expert-register") && <label className="terms-row"><input type="checkbox" name="accept_terms" required /> <span>I agree to the terms and privacy notice.</span></label>}
+              <label>{t("auth.password")}<input name="password" type="password" minLength={authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? 10 : 1} autoComplete={authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? "new-password" : "current-password"} required /></label>
+              {(authMode === "register" || authMode === "owner-register" || authMode === "expert-register") && <label className="terms-row"><input type="checkbox" name="accept_terms" required /> <span>{t("auth.terms")}</span></label>}
               {error && <p className="message error">{error}</p>}
-              <button className="primary-button" type="submit" disabled={busy}>{busy ? "Please wait..." : authMode === "register" ? "Create farmer account" : authMode === "owner-register" ? "Submit owner application" : authMode === "owner-status" || authMode === "expert-status" ? "Check application" : authMode === "expert-register" ? "Submit expert application" : "Sign in"}</button>
+              <button className="primary-button" type="submit" disabled={busy}>{busy ? "Please wait..." : authMode === "register" ? t("auth.createAccount") : authMode === "owner-register" ? t("auth.submitOwner") : authMode === "owner-status" || authMode === "expert-status" ? t("auth.checkApplication") : authMode === "expert-register" ? t("auth.submitExpert") : t("auth.signIn")}</button>
             </form>
-            {authMode === "login" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("owner-status");setError("");setNotice("");}}>Check owner application</button>}
-            {authMode === "owner-status" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("login");setError("");setNotice("");}}>Back to sign in</button>}
-            {authMode === "login" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("expert-status");setError("");setNotice("");}}>Check expert application</button>}
+            {authMode === "login" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("owner-status");setError("");setNotice("");}}>{t("auth.checkOwnerLink")}</button>}
+            {authMode === "owner-status" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("login");setError("");setNotice("");}}>{t("auth.backToSignIn")}</button>}
+            {authMode === "login" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("expert-status");setError("");setNotice("");}}>{t("auth.checkExpertLink")}</button>}
             {authMode === "expert-status" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("login");setError("");setNotice("");}}>Back to sign in</button>}
-            <p className="small-note">Phone verification will be connected when the SMS provider is configured.</p>
+            <p className="small-note">{t("profile.phoneNote")}</p>
           </section>
         </section>
       </main>
@@ -417,66 +428,66 @@ export default function App() {
     <main className="workspace-shell">
       <header className="app-header">
         <a className="brand" href="/"><span className="brand-icon">SA</span> Smart Agriculture</a>
-        <div className="user-menu">{user.role === "farmer" && <><button className="text-button" onClick={() => setShowDiseaseReports(true)}>Crop health</button><button className="text-button" onClick={() => setShowWeather(true)}>Weather</button><button className="text-button" onClick={() => setShowMarket(true)}>Market & profit</button><button className="text-button" onClick={() => setShowMarketplace(true)}>Equipment marketplace</button></>}<span>{user.full_name}</span><button className="text-button" onClick={handleLogout}>Sign out</button></div>
+        <div className="user-menu">{user.role === "farmer" && <><button className="text-button" onClick={() => setShowDiseaseReports(true)}>{t("nav.cropHealth")}</button><button className="text-button" onClick={() => setShowWeather(true)}>{t("nav.weather")}</button><button className="text-button" onClick={() => setShowMarket(true)}>{t("nav.marketProfit")}</button><button className="text-button" onClick={() => setShowMarketplace(true)}>{t("nav.equipment")}</button></>}<LanguageSwitcher onChange={updateLanguagePreference} /><span>{user.full_name}</span><button className="text-button" onClick={handleLogout}>{t("common.signOut")}</button></div>
       </header>
       <section className="workspace-heading">
-        <div><p className="eyebrow">Farmer workspace</p><h1>Your farm, your progress.</h1><p>Start with your field details. You can add more farms whenever you need.</p></div>
-        {!showPlotForm && <button className="secondary-button" onClick={() => {setShowPlotForm(true);setShowCropForm(false);setError("");}}>+ Add another farm</button>}
+        <div><p className="eyebrow">{t("farm.workspace")}</p><h1>{t("farm.heading")}</h1><p>{t("farm.intro")}</p></div>
+        {!showPlotForm && <button className="secondary-button" onClick={() => {setShowPlotForm(true);setShowCropForm(false);setError("");}}>+ {t("farm.addFarm")}</button>}
       </section>
       {notice && <p className="message success">{notice}</p>}
       {error && <p className="message error">{error}</p>}
 
       {showPlotForm ? (
         <section className="work-card form-card">
-          <div className="step-heading"><span className="step-number">1</span><div><h2>Tell us about your farm</h2><p>We only need these details to get started.</p></div></div>
+          <div className="step-heading"><span className="step-number">1</span><div><h2>{t("farm.step")}</h2><p>{t("farm.stepHelp")}</p></div></div>
           <form className="farm-form" onSubmit={handlePlotSubmit}>
-            <label>What type of soil do you have?
-              <select name="soil_type" defaultValue="" required><option value="" disabled>Select soil type</option>{soilOptions.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
+            <label>{t("farm.soil")}
+              <select name="soil_type" defaultValue="" required><option value="" disabled>{t("farm.selectSoil")}</option>{soilOptions.map(([value,label])=><option key={value} value={value}>{t(label)}</option>)}</select>
             </label>
-            <label>What is your water source?
-              <select name="water_source" defaultValue="" required><option value="" disabled>Select water source</option>{waterOptions.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
+            <label>{t("farm.water")}
+              <select name="water_source" defaultValue="" required><option value="" disabled>{t("farm.selectWater")}</option>{waterOptions.map(([value,label])=><option key={value} value={value}>{t(label)}</option>)}</select>
             </label>
-            <div className="location-fields"><p className="field-group-title">Where is your farm located?</p>
+            <div className="location-fields"><p className="field-group-title">{t("farm.location")}</p>
               <label>Village<input name="village" autoComplete="address-level4" required /></label>
               <label>Mandal / Taluk<input name="mandal" autoComplete="address-level3" required /></label>
               <label>District<input name="district" autoComplete="address-level2" required /></label>
               <label>State<input name="state" autoComplete="address-level1" required /></label>
             </div>
-            <div className="form-actions"><button className="primary-button" disabled={busy}>{busy ? "Saving..." : "Save farm details"}</button></div>
+            <div className="form-actions"><button className="primary-button" disabled={busy}>{busy ? t("common.loading") : t("farm.saveFarm")}</button></div>
           </form>
         </section>
       ) : (
         <div className="workspace-grid">
           <aside className="work-card farm-list-card">
-            <div className="card-heading"><div><p className="eyebrow">Your farms</p><h2>Farm locations</h2></div><span className="count-pill">{plots.length}</span></div>
+            <div className="card-heading"><div><p className="eyebrow">{t("farm.yourFarms")}</p><h2>{t("farm.farmLocations")}</h2></div><span className="count-pill">{plots.length}</span></div>
             {plots.map((plot) => <button key={plot.id} className={activePlot?.id === plot.id ? "farm-list-item selected" : "farm-list-item"} onClick={() => choosePlot(plot)}>
-              <strong>{plot.village}</strong><span>{plot.mandal}, {plot.district}</span><small>{plot.soil_type.replace("_", " ")} soil · {plot.water_source.replace("_", " ")}</small>
+              <strong>{plot.village}</strong><span>{plot.mandal}, {plot.district}</span><small>{t(soilOptions.find(([value]) => value === plot.soil_type)?.[1] || "farm.other")} · {t(waterOptions.find(([value]) => value === plot.water_source)?.[1] || "farm.other")}</small>
             </button>)}
           </aside>
           <section className="work-card crop-area">
             {activePlot && <>
-              <div className="card-heading"><div><p className="eyebrow">Selected farm</p><h2>{activePlot.village}</h2><p className="muted">{activePlot.mandal}, {activePlot.district}, {activePlot.state}</p></div>
-                {!showCropForm && <button className="secondary-button" onClick={() => {setShowCropForm(true);setError("");}}>+ Add crop</button>}
+              <div className="card-heading"><div><p className="eyebrow">{t("farm.yourFarms")}</p><h2>{activePlot.village}</h2><p className="muted">{activePlot.mandal}, {activePlot.district}, {activePlot.state}</p></div>
+                {!showCropForm && <button className="secondary-button" onClick={() => {setShowCropForm(true);setError("");}}>+ {t("farm.addCrop")}</button>}
               </div>
               {showCropForm ? (
                 <div className="crop-form-wrap">
-                  <div className="step-heading"><span className="step-number">2</span><div><h2>Which crop will you grow?</h2><p>Choose a crop to start its progress record.</p></div></div>
+                  <div className="step-heading"><span className="step-number">2</span><div><h2>{t("farm.chooseCrop")}</h2><p>{t("farm.chooseCropHelp")}</p></div></div>
                   <form className="farm-form" onSubmit={handleCropSubmit}>
                     <label>Choose crop<select name="crop_name" defaultValue="" required><option value="" disabled>Select crop</option>{cropOptions.map((crop)=><option key={crop}>{crop}</option>)}</select></label>
-                    <label>Crop variety <span className="optional">(optional)</span><input name="variety" placeholder="Enter variety if you know it" /></label>
-                    <label>Season<select name="season" defaultValue="other">{seasonOptions.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
-                    <label>When did you plant it?<input name="cultivation_date" type="date" defaultValue={today()} required /></label>
-                    <label>Expected harvest date <span className="optional">(optional)</span><input name="expected_harvest_date" type="date" /></label>
-                    <div className="form-actions"><button className="primary-button" disabled={busy}>{busy ? "Saving..." : "Start crop record"}</button><button type="button" className="text-button" onClick={() => setShowCropForm(false)}>Cancel</button></div>
+                    <label>{t("farm.variety")} <span className="optional">({t("common.optional")})</span><input name="variety" placeholder="Enter variety if you know it" /></label>
+                    <label>{t("farm.season")}<select name="season" defaultValue="other">{seasonOptions.map(([value,label])=><option key={value} value={value}>{t(label)}</option>)}</select></label>
+                    <label>{t("farm.cultivationDate")}<input name="cultivation_date" type="date" defaultValue={today()} required /></label>
+                    <label>{t("farm.expectedHarvest")} <span className="optional">({t("common.optional")})</span><input name="expected_harvest_date" type="date" /></label>
+                    <div className="form-actions"><button className="primary-button" disabled={busy}>{busy ? t("common.loading") : t("farm.startCrop")}</button><button type="button" className="text-button" onClick={() => setShowCropForm(false)}>{t("common.cancel")}</button></div>
                   </form>
                 </div>
               ) : (
                 <div className="crop-records">
-                  <div className="records-heading"><h3>Crop progress</h3><span>{cropCycles.length} records</span></div>
+                  <div className="records-heading"><h3>{t("farm.cropProgress")}</h3><span>{cropCycles.length} records</span></div>
                   {cropCycles.length ? cropCycles.map((cycle)=><article className="crop-record" key={cycle.id}>
                     <div><strong>{cycle.crop_name}</strong><p>{cycle.season} season · Started {cycle.cultivation_date}</p></div>
                     <span className={`status-pill ${cycle.status}`}>{cycle.status}</span>
-                  </article>) : <div className="empty-state"><span className="empty-icon">＋</span><h3>No crop added yet</h3><p>Choose the crop you are growing to start tracking its progress.</p><button className="primary-button" onClick={() => setShowCropForm(true)}>Choose a crop</button></div>}
+                  </article>) : <div className="empty-state"><span className="empty-icon">＋</span><h3>{t("farm.noCrops")}</h3><p>{t("farm.chooseCropHelp")}</p><button className="primary-button" onClick={() => setShowCropForm(true)}>{t("farm.chooseCrop")}</button></div>}
                 </div>
               )}
             </>}
