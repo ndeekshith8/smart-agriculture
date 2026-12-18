@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     weather_forecast_url: str = "https://api.open-meteo.com/v1/forecast"
     weather_api_key: str | None = None
     weather_commercial_license_confirmed: bool = False
+    upload_storage_backend: str = "local"
+    upload_storage_path: Path = PROJECT_ROOT / "backend" / "private_uploads"
 
     model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8", extra="ignore")
