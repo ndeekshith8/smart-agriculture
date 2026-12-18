@@ -53,15 +53,35 @@ class FarmerProfile(Base):
 
 class OwnerProfile(Base):
     __tablename__ = "owner_profiles"
+    __table_args__ = (
+        CheckConstraint(
+            "owner_type IN ('individual', 'business', 'cooperative')",
+            name="ck_owner_profiles_owner_type",
+        ),
+        CheckConstraint(
+            "verification_status IN ('pending', 'verified', 'rejected', 'expired', 'revoked')",
+            name="ck_owner_profiles_verification_status",
+        ),
+    )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
+    business_name: Mapped[str | None] = mapped_column(String(160))
+    owner_type: Mapped[str] = mapped_column(String(20), nullable=False, default="individual")
+    registration_reference: Mapped[str | None] = mapped_column(String(100))
     service_village: Mapped[str | None] = mapped_column(String(120))
     service_mandal: Mapped[str | None] = mapped_column(String(120))
     service_district: Mapped[str | None] = mapped_column(String(120))
     service_state: Mapped[str | None] = mapped_column(String(120))
-    user: Mapped[User] = relationship(back_populates="owner_profile")
+    verification_status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    verification_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verification_note: Mapped[str | None] = mapped_column(String(500))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    user: Mapped[User] = relationship(back_populates="owner_profile", foreign_keys=[user_id])
 
 
 class AgriculturalExpertProfile(Base):
