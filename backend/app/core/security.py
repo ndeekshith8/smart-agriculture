@@ -11,8 +11,8 @@ def _secret_key() -> str:
     secret = settings.auth_secret_key
     if not secret or len(secret) < 32:
         raise RuntimeError("AUTH_SECRET_KEY must contain at least 32 characters.")
-    if settings.app_env.lower() == "production" and secret.startswith("development-only-"):
-        raise RuntimeError("A production AUTH_SECRET_KEY must be configured.")
+    if settings.app_env.lower() == "production" and secret.startswith(("development-only-", "replace-with-")):
+        raise RuntimeError("A unique production AUTH_SECRET_KEY must be configured.")
     return secret
 
 def hash_password(password: str) -> str:
