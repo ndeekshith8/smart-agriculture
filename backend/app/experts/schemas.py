@@ -85,3 +85,14 @@ class ExpertCaseResponse(BaseModel):
     image_available: bool
     expert_guidance: str | None = None
     expert_reviewed_at: datetime | None = None
+
+
+class AdminDiseaseReportResponse(BaseModel):
+    report_id: UUID
+    farmer_name: str
+    crop_name: str
+    farmer_notes: str | None
+    created_at: datetime
+    consent_to_expert_review: bool
+    report_status: Literal["submitted", "under_review", "resolved", "closed"]
+    assigned_expert_name: str | None
