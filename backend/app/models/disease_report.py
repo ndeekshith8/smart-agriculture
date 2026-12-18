@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from datetime import datetime
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, String, Text, Uuid, func
@@ -39,7 +40,7 @@ class DiseaseReport(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="submitted")
     ai_status: Mapped[str] = mapped_column(String(20), nullable=False, default="not_configured")
     ai_prediction: Mapped[str | None] = mapped_column(String(160))
-    ai_confidence: Mapped[float | None] = mapped_column(Numeric(5, 4))
+    ai_confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
     ai_model_version: Mapped[str | None] = mapped_column(String(80))
     expert_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
