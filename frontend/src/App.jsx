@@ -335,9 +335,9 @@ export default function App() {
             <h1>{t("auth.title")}</h1>
             <p>{t("auth.intro")}</p>
             <div className="intro-points">
-              <span>01 <b>Farm details</b></span>
-              <span>02 <b>Choose a crop</b></span>
-              <span>03 <b>Track progress</b></span>
+              <span>01 <b>{t("farm.step")}</b></span>
+              <span>02 <b>{t("farm.chooseCrop")}</b></span>
+              <span>03 <b>{t("farm.cropProgress")}</b></span>
             </div>
           </div>
           <section className="auth-card">
@@ -358,21 +358,21 @@ export default function App() {
                   <label>{t("auth.email")} <span className="optional">({t("common.optional")})</span><input name="email" type="email" autoComplete="email" /></label>
                   {authMode === "expert-register" && (
                     <>
-                      <label>Specialization<input name="specialization" required minLength="2" maxLength="160" placeholder="For example: Plant pathology" /></label>
-                      <label>Qualification<input name="qualification" required minLength="2" maxLength="200" placeholder="Degree or professional qualification" /></label>
-                      <label>Institution <span className="optional">(optional)</span><input name="institution" maxLength="160" /></label>
-                      <label>Professional registration number <span className="optional">(optional)</span><input name="professional_registration_number" maxLength="100" /></label>
-                      <p className="field-group-title">Where do you provide expert services?</p>
-                      <label>District <span className="optional">(optional)</span><input name="service_district" maxLength="120" /></label>
-                      <label>State <span className="optional">(optional)</span><input name="service_state" maxLength="120" /></label>
+                      <label>{t("profile.specialization")}<input name="specialization" required minLength="2" maxLength="160" placeholder="For example: Plant pathology" /></label>
+                      <label>{t("profile.qualification")}<input name="qualification" required minLength="2" maxLength="200" placeholder="Degree or professional qualification" /></label>
+                      <label>{t("profile.institution")} <span className="optional">({t("common.optional")})</span><input name="institution" maxLength="160" /></label>
+                      <label>{t("profile.registrationNumber")} <span className="optional">({t("common.optional")})</span><input name="professional_registration_number" maxLength="100" /></label>
+                      <p className="field-group-title">{t("profile.serviceArea")}</p>
+                      <label>{t("farm.district")} <span className="optional">({t("common.optional")})</span><input name="service_district" maxLength="120" /></label>
+                      <label>{t("farm.state")} <span className="optional">({t("common.optional")})</span><input name="service_state" maxLength="120" /></label>
                     </>
                   )}
                   {authMode === "owner-register" && (
                     <>
-                      <label>Owner type<select name="owner_type" defaultValue="individual"><option value="individual">Individual</option><option value="business">Business</option><option value="cooperative">Cooperative</option></select></label>
-                      <label>Business name <span className="optional">(optional)</span><input name="business_name" maxLength="160" /></label>
-                      <label>Registration reference <span className="optional">(optional)</span><input name="registration_reference" maxLength="100" placeholder="Business or registration number" /></label>
-                      <p className="field-group-title">Where do you provide equipment services?</p>
+                      <label>{t("profile.ownerType")}<select name="owner_type" defaultValue="individual"><option value="individual">{t("profile.individual")}</option><option value="business">{t("profile.business")}</option><option value="cooperative">{t("profile.cooperative")}</option></select></label>
+                      <label>{t("profile.businessName")} <span className="optional">({t("common.optional")})</span><input name="business_name" maxLength="160" /></label>
+                      <label>{t("profile.registrationReference")} <span className="optional">({t("common.optional")})</span><input name="registration_reference" maxLength="100" placeholder="Business or registration number" /></label>
+                      <p className="field-group-title">{t("profile.serviceArea")}</p>
                       <label>{t("farm.village")}<input name="service_village" required /></label>
                       <label>{t("farm.mandal")}<input name="service_mandal" required /></label>
                       <label>{t("farm.district")}<input name="service_district" required /></label>
@@ -382,17 +382,17 @@ export default function App() {
                   <label>{t("auth.preferredLanguage")}<select name="preferred_language" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="te">తెలుగు (Telugu)</option><option value="hi">हिन्दी (Hindi)</option><option value="en">English</option></select></label>
                 </>
               ) : (
-                <label>Mobile number or email<input name="identifier" autoComplete="username" required /></label>
+                <label>{t("auth.mobile")} / {t("auth.email")}<input name="identifier" autoComplete="username" required /></label>
               )}
               <label>{t("auth.password")}<input name="password" type="password" minLength={authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? 10 : 1} autoComplete={authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? "new-password" : "current-password"} required /></label>
               {(authMode === "register" || authMode === "owner-register" || authMode === "expert-register") && <label className="terms-row"><input type="checkbox" name="accept_terms" required /> <span>{t("auth.terms")}</span></label>}
               {error && <p className="message error">{error}</p>}
-              <button className="primary-button" type="submit" disabled={busy}>{busy ? "Please wait..." : authMode === "register" ? t("auth.createAccount") : authMode === "owner-register" ? t("auth.submitOwner") : authMode === "owner-status" || authMode === "expert-status" ? t("auth.checkApplication") : authMode === "expert-register" ? t("auth.submitExpert") : t("auth.signIn")}</button>
+              <button className="primary-button" type="submit" disabled={busy}>{busy ? t("common.loading") : authMode === "register" ? t("auth.createAccount") : authMode === "owner-register" ? t("auth.submitOwner") : authMode === "owner-status" || authMode === "expert-status" ? t("auth.checkApplication") : authMode === "expert-register" ? t("auth.submitExpert") : t("auth.signIn")}</button>
             </form>
             {authMode === "login" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("owner-status");setError("");setNotice("");}}>{t("auth.checkOwnerLink")}</button>}
             {authMode === "owner-status" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("login");setError("");setNotice("");}}>{t("auth.backToSignIn")}</button>}
             {authMode === "login" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("expert-status");setError("");setNotice("");}}>{t("auth.checkExpertLink")}</button>}
-            {authMode === "expert-status" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("login");setError("");setNotice("");}}>Back to sign in</button>}
+            {authMode === "expert-status" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("login");setError("");setNotice("");}}>{t("auth.backToSignIn")}</button>}
             <p className="small-note">{t("profile.phoneNote")}</p>
           </section>
         </section>
@@ -448,10 +448,10 @@ export default function App() {
               <select name="water_source" defaultValue="" required><option value="" disabled>{t("farm.selectWater")}</option>{waterOptions.map(([value,label])=><option key={value} value={value}>{t(label)}</option>)}</select>
             </label>
             <div className="location-fields"><p className="field-group-title">{t("farm.location")}</p>
-              <label>Village<input name="village" autoComplete="address-level4" required /></label>
-              <label>Mandal / Taluk<input name="mandal" autoComplete="address-level3" required /></label>
-              <label>District<input name="district" autoComplete="address-level2" required /></label>
-              <label>State<input name="state" autoComplete="address-level1" required /></label>
+              <label>{t("farm.village")}<input name="village" autoComplete="address-level4" required /></label>
+              <label>{t("farm.mandal")}<input name="mandal" autoComplete="address-level3" required /></label>
+              <label>{t("farm.district")}<input name="district" autoComplete="address-level2" required /></label>
+              <label>{t("farm.state")}<input name="state" autoComplete="address-level1" required /></label>
             </div>
             <div className="form-actions"><button className="primary-button" disabled={busy}>{busy ? t("common.loading") : t("farm.saveFarm")}</button></div>
           </form>
@@ -473,8 +473,8 @@ export default function App() {
                 <div className="crop-form-wrap">
                   <div className="step-heading"><span className="step-number">2</span><div><h2>{t("farm.chooseCrop")}</h2><p>{t("farm.chooseCropHelp")}</p></div></div>
                   <form className="farm-form" onSubmit={handleCropSubmit}>
-                    <label>Choose crop<select name="crop_name" defaultValue="" required><option value="" disabled>Select crop</option>{cropOptions.map((crop)=><option key={crop}>{crop}</option>)}</select></label>
-                    <label>{t("farm.variety")} <span className="optional">({t("common.optional")})</span><input name="variety" placeholder="Enter variety if you know it" /></label>
+                    <label>{t("farm.crop")}<select name="crop_name" defaultValue="" required><option value="" disabled>{t("farm.chooseCrop")}</option>{cropOptions.map(([crop,key])=><option key={crop} value={crop}>{t(key)}</option>)}</select></label>
+                    <label>{t("farm.variety")} <span className="optional">({t("common.optional")})</span><input name="variety" placeholder={t("farm.variety")} /></label>
                     <label>{t("farm.season")}<select name="season" defaultValue="other">{seasonOptions.map(([value,label])=><option key={value} value={value}>{t(label)}</option>)}</select></label>
                     <label>{t("farm.cultivationDate")}<input name="cultivation_date" type="date" defaultValue={today()} required /></label>
                     <label>{t("farm.expectedHarvest")} <span className="optional">({t("common.optional")})</span><input name="expected_harvest_date" type="date" /></label>
@@ -485,8 +485,8 @@ export default function App() {
                 <div className="crop-records">
                   <div className="records-heading"><h3>{t("farm.cropProgress")}</h3><span>{cropCycles.length} records</span></div>
                   {cropCycles.length ? cropCycles.map((cycle)=><article className="crop-record" key={cycle.id}>
-                    <div><strong>{cycle.crop_name}</strong><p>{cycle.season} season · Started {cycle.cultivation_date}</p></div>
-                    <span className={`status-pill ${cycle.status}`}>{cycle.status}</span>
+                    <div><strong>{t(cropOptions.find(([crop]) => crop === cycle.crop_name)?.[1] || "crops.other")}</strong><p>{t(seasonOptions.find(([value]) => value === cycle.season)?.[1] || "farm.notSure")} · {cycle.cultivation_date}</p></div>
+                    <span className={`status-pill ${cycle.status}`}>{cycle.status === "active" ? "Active" : cycle.status === "planned" ? "Planned" : cycle.status === "harvested" ? "Harvested" : "Cancelled"}</span>
                   </article>) : <div className="empty-state"><span className="empty-icon">＋</span><h3>{t("farm.noCrops")}</h3><p>{t("farm.chooseCropHelp")}</p><button className="primary-button" onClick={() => setShowCropForm(true)}>{t("farm.chooseCrop")}</button></div>}
                 </div>
               )}
