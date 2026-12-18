@@ -35,7 +35,7 @@ class User(Base):
     )
 
     farmer_profile: Mapped["FarmerProfile | None"] = relationship(back_populates="user", uselist=False)
-    owner_profile: Mapped["OwnerProfile | None"] = relationship(back_populates="user", uselist=False)
+    owner_profile: Mapped["OwnerProfile | None"] = relationship(back_populates="user", uselist=False, foreign_keys="OwnerProfile.user_id")
     expert_profile: Mapped["AgriculturalExpertProfile | None"] = relationship(back_populates="user", uselist=False)
     plots: Mapped[list["Plot"]] = relationship(back_populates="farmer", cascade="all, delete-orphan")
 
