@@ -19,11 +19,11 @@ function findCrop(text) {
 }
 
 function findLocation(text) {
-  const match = text.match(/(?:\bin\b|\bnear\b|\bat\b|లో|దగ్గర|में|के पास)\s+(.+)$/i);
-  if (match?.[1]) return match[1].trim();
   return text
     .replace(/weather|forecast|వాతావరణం|వర్షం|मौसम|बारिश/gi, "")
     .replace(/^(show|open|check|చూపించు|చూడండి|दिखाएँ|बताएँ)\s+/i, "")
+    .replace(/^(?:in|near|at|లో|దగ్గర|में|के पास)\s+/i, "")
+    .replace(/(?:లో|में|के पास|का)$/i, "")
     .trim();
 }
 
@@ -50,7 +50,7 @@ export default function VoiceCommandBar({ onCommand }) {
       onCommand("market", crop);
     } else if (["disease", "crop health", "పంట ఆరోగ్యం", "వ్యాధి", "పంట సమస్య", "रोग", "फसल स्वास्थ्य"].some((word) => text.includes(word))) {
       onCommand("disease", "");
-    } else if (["transport", "రవాణా", "వాహనం", "परिवहन", "गाड़ी"].some((word) => text.includes(word))) {
+    } else if (["transport", "vehicle booking", "book vehicle", "రవాణా", "వాహనం", "వాహనం బుక్", "परिवहन", "गाड़ी", "गाड़ी बुक", "बुकिंग"].some((word) => text.includes(word))) {
       onCommand("transport", "");
     } else if (["equipment", "tractor", "పరికరాలు", "ట్రాక్టర్", "उपकरण", "ट्रैक्टर"].some((word) => text.includes(word))) {
       onCommand("equipment", "");
