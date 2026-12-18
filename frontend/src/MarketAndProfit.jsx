@@ -11,8 +11,9 @@ const initialCosts = {
   other_costs: "0",
 };
 
-function money(value) {
-  return new Intl.NumberFormat("en-IN", {
+function money(value, language = "en") {
+  const locale = language === "te" ? "te-IN" : language === "hi" ? "hi-IN" : "en-IN";
+  return new Intl.NumberFormat(locale, {
     style: "currency", currency: "INR", maximumFractionDigits: 2,
   }).format(Number(value));
 }
@@ -62,7 +63,7 @@ export default function MarketAndProfit({ user, request, onBack }) {
       crop_name: record.crop_name,
       selling_price_per_quintal: String(record.modal_price),
     }));
-    setNotice(`Using ${record.market_name}'s modal price of ${money(record.modal_price)} per quintal. Check the date before relying on it.`);
+    setNotice(`Using ${record.market_name}'s modal price of ${money(record.modal_price, language)} per quintal. Check the date before relying on it.`);
     setCalculation(null);
   }
 
@@ -153,10 +154,10 @@ export default function MarketAndProfit({ user, request, onBack }) {
         {calculation && <div className="profit-result">
           <div className="profit-result-heading"><div><p className="eyebrow">Estimate for {calculation.crop_name}</p><h3>Expected selling result</h3></div><span className="count-pill">INR</span></div>
           <div className="profit-result-grid">
-            <div><small>{t("market.gross")}</small><strong>{money(calculation.gross_revenue)}</strong></div>
-            <div><small>{t("market.totalCosts")}</small><strong>{money(calculation.total_costs)}</strong></div>
-            <div className="net-result"><small>{t("market.net")}</small><strong>{money(calculation.estimated_net_profit)}</strong></div>
-            <div><small>{t("market.breakeven")}</small><strong>{money(calculation.breakeven_price_per_quintal)}</strong></div>
+            <div><small>{t("market.gross")}</small><strong>{money(calculation.gross_revenue, language)}</strong></div>
+            <div><small>{t("market.totalCosts")}</small><strong>{money(calculation.total_costs, language)}</strong></div>
+            <div className="net-result"><small>{t("market.net")}</small><strong>{money(calculation.estimated_net_profit, language)}</strong></div>
+            <div><small>{t("market.breakeven")}</small><strong>{money(calculation.breakeven_price_per_quintal, language)}</strong></div>
           </div>
           <p>{calculation.estimate_note}</p>
         </div>}
