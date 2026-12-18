@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LanguageSwitcher } from "./i18n.jsx";
 import TransportMarketplace from "./TransportMarketplace.jsx";
 
 const categories = [
@@ -196,6 +197,7 @@ export default function Marketplace({ user, request, onBack, onLogout }) {
       <header className="app-header">
         <a className="brand" href="/"><span className="brand-icon">SA</span> Smart Agriculture</a>
         <div className="user-menu">
+          <LanguageSwitcher onChange={(next) => request("/auth/preferences", { method: "PATCH", body: { preferred_language: next } })} />
           <span>{user.full_name}</span>
           <button className="text-button" onClick={onLogout}>Sign out</button>
         </div>
