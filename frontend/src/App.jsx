@@ -168,7 +168,8 @@ export default function App() {
     const form = new FormData(event.currentTarget);
     const isFarmerRegistration = authMode === "register";
     const isOwnerRegistration = authMode === "owner-register";
-    const isRegistration = isFarmerRegistration || isOwnerRegistration;
+    const isExpertRegistration = authMode === "expert-register";
+    const isRegistration = isFarmerRegistration || isOwnerRegistration || isExpertRegistration;
     const body = isRegistration
       ? {
           full_name: form.get("full_name"),
@@ -186,6 +187,14 @@ export default function App() {
             service_district: form.get("service_district"),
             service_state: form.get("service_state"),
           } : {}),
+          ...(isExpertRegistration ? {
+            specialization: form.get("specialization"),
+            qualification: form.get("qualification"),
+            institution: form.get("institution") || null,
+            professional_registration_number: form.get("professional_registration_number") || null,
+            service_district: form.get("service_district") || null,
+            service_state: form.get("service_state") || null,
+          } : {}),
         }
       : { identifier: form.get("identifier"), password: form.get("password") };
     try {
@@ -195,8 +204,19 @@ export default function App() {
         setAuthMode("login");
         return;
       }
+      if (isExpertRegistration) {
+        const application = await apiRequest("/auth/register-expert", { method: "POST", body });
+        setNotice(application.message);
+        setAuthMode("login");
+        return;
+      }
       if (authMode === "owner-status") {
         const application = await apiRequest("/auth/owner-application/status", { method: "POST", body });
+        setNotice(application.message);
+        return;
+      }
+      if (authMode === "expert-status") {
+        const application = await apiRequest("/auth/expert-application/status", { method: "POST", body });
         setNotice(application.message);
         return;
       }
@@ -312,17 +332,29 @@ export default function App() {
             <div className="auth-tabs">
               <button className={authMode === "register" ? "active" : ""} onClick={() => {setAuthMode("register");setError("");setNotice("");}}>Farmer</button>
               <button className={authMode === "owner-register" ? "active" : ""} onClick={() => {setAuthMode("owner-register");setError("");setNotice("");}}>Equipment owner</button>
-              <button className={authMode === "login" || authMode === "owner-status" ? "active" : ""} onClick={() => {setAuthMode("login");setError("");setNotice("");}}>Sign in</button>
+              <button className={authMode === "expert-register" ? "active" : ""} onClick={() => {setAuthMode("expert-register");setError("");setNotice("");}}>Agricultural expert</button>
+              <button className={authMode === "login" || authMode === "owner-status" || authMode === "expert-status" ? "active" : ""} onClick={() => {setAuthMode("login");setError("");setNotice("");}}>Sign in</button>
             </div>
-            <h2>{authMode === "register" ? "Create your farmer account" : authMode === "owner-register" ? "Apply as an equipment owner" : authMode === "owner-status" ? "Check your owner application" : "Welcome back"}</h2>
-            <p className="form-help">{authMode === "register" ? "Enter your details to get started." : authMode === "owner-register" ? "Send your details for review. Owner access is enabled only after approval." : authMode === "owner-status" ? "Use the same mobile number or email and password from your application." : "Sign in to open your workspace."}</p>
+            <h2>{authMode === "register" ? "Create your farmer account" : authMode === "owner-register" ? "Apply as an equipment owner" : authMode === "owner-status" ? "Check your owner application" : authMode === "expert-register" ? "Apply as an agricultural expert" : authMode === "expert-status" ? "Check your expert application" : "Welcome back"}</h2>
+            <p className="form-help">{authMode === "register" ? "Enter your details to get started." : authMode === "owner-register" ? "Send your details for review. Owner access is enabled only after approval." : authMode === "owner-status" || authMode === "expert-status" ? "Use the same mobile number or email and password from your application." : authMode === "expert-register" ? "Submit your qualifications for administrator review. Expert access is enabled only after verification." : "Sign in to open your workspace."}</p>
             {notice && <p className="message success">{notice}</p>}
             <form onSubmit={handleAuth} className="form-stack">
-              {authMode === "register" || authMode === "owner-register" ? (
+              {authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? (
                 <>
                   <label>Full name<input name="full_name" autoComplete="name" minLength="2" maxLength="120" required /></label>
                   <label>Mobile number<input name="phone_number" type="tel" placeholder="+91 9876543210" autoComplete="tel" required /></label>
                   <label>Email address <span className="optional">(optional)</span><input name="email" type="email" autoComplete="email" /></label>
+                  {authMode === "expert-register" && (
+                    <>
+                      <label>Specialization<input name="specialization" required minLength="2" maxLength="160" placeholder="For example: Plant pathology" /></label>
+                      <label>Qualification<input name="qualification" required minLength="2" maxLength="200" placeholder="Degree or professional qualification" /></label>
+                      <label>Institution <span className="optional">(optional)</span><input name="institution" maxLength="160" /></label>
+                      <label>Professional registration number <span className="optional">(optional)</span><input name="professional_registration_number" maxLength="100" /></label>
+                      <p className="field-group-title">Where do you provide expert services?</p>
+                      <label>District <span className="optional">(optional)</span><input name="service_district" maxLength="120" /></label>
+                      <label>State <span className="optional">(optional)</span><input name="service_state" maxLength="120" /></label>
+                    </>
+                  )}
                   {authMode === "owner-register" && (
                     <>
                       <label>Owner type<select name="owner_type" defaultValue="individual"><option value="individual">Individual</option><option value="business">Business</option><option value="cooperative">Cooperative</option></select></label>
@@ -340,13 +372,15 @@ export default function App() {
               ) : (
                 <label>Mobile number or email<input name="identifier" autoComplete="username" required /></label>
               )}
-              <label>Password<input name="password" type="password" minLength={authMode === "register" || authMode === "owner-register" ? 10 : 1} autoComplete={authMode === "register" || authMode === "owner-register" ? "new-password" : "current-password"} required /></label>
-              {(authMode === "register" || authMode === "owner-register") && <label className="terms-row"><input type="checkbox" name="accept_terms" required /> <span>I agree to the terms and privacy notice.</span></label>}
+              <label>Password<input name="password" type="password" minLength={authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? 10 : 1} autoComplete={authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? "new-password" : "current-password"} required /></label>
+              {(authMode === "register" || authMode === "owner-register" || authMode === "expert-register") && <label className="terms-row"><input type="checkbox" name="accept_terms" required /> <span>I agree to the terms and privacy notice.</span></label>}
               {error && <p className="message error">{error}</p>}
-              <button className="primary-button" type="submit" disabled={busy}>{busy ? "Please wait..." : authMode === "register" ? "Create farmer account" : authMode === "owner-register" ? "Submit owner application" : authMode === "owner-status" ? "Check application" : "Sign in"}</button>
+              <button className="primary-button" type="submit" disabled={busy}>{busy ? "Please wait..." : authMode === "register" ? "Create farmer account" : authMode === "owner-register" ? "Submit owner application" : authMode === "owner-status" || authMode === "expert-status" ? "Check application" : authMode === "expert-register" ? "Submit expert application" : "Sign in"}</button>
             </form>
             {authMode === "login" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("owner-status");setError("");setNotice("");}}>Check owner application</button>}
             {authMode === "owner-status" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("login");setError("");setNotice("");}}>Back to sign in</button>}
+            {authMode === "login" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("expert-status");setError("");setNotice("");}}>Check expert application</button>}
+            {authMode === "expert-status" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("login");setError("");setNotice("");}}>Back to sign in</button>}
             <p className="small-note">Phone verification will be connected when the SMS provider is configured.</p>
           </section>
         </section>
