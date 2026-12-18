@@ -24,7 +24,7 @@ Pending requests may overlap because they are not confirmed reservations. The ow
 
 ## Current limitations
 
-- The owner and farmer marketplace screens are connected to the API. Owner account onboarding and identity/vehicle document verification are not yet available. Owner endpoints require an active owner account created through an approved onboarding process.
+- The owner and farmer marketplace screens are connected to the API. Owner applications and administrator approval are implemented. Identity/vehicle document uploads and RC/insurance checks are not yet available; the registration reference is metadata only.
 - Real-time calendar availability, maps-based distance search, owner contact release after acceptance, payments, cancellation after acceptance, and ratings are not included in this stage.
 - This stage covers equipment listings. Dedicated transport booking and vehicle compliance records will be added separately.
 - PostgreSQL concurrency tests and browser/device usability testing are still required before production use.
