@@ -177,3 +177,24 @@ input:focus, select:focus { border-color: #6c9876; box-shadow: 0 0 0 3px rgba(80
 
 .owner-status-link { display: block; margin-top: 14px; }
 .auth-tabs button { padding-left: 6px; padding-right: 6px; font-size: 11px; }
+
+.admin-application-section { margin: 8px 0 60px; }
+.admin-application-list { display: grid; gap: 15px; }
+.admin-application-card { padding: 22px; }
+.admin-application-header { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.admin-application-header h3 { margin: 11px 0 4px; font-size: 18px; }
+.admin-application-header p { margin: 0; color: var(--muted); font-size: 11px; }
+.admin-details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 22px; margin: 22px 0; padding: 17px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.admin-details-grid div { display: grid; gap: 5px; min-width: 0; }
+.admin-details-grid small { color: var(--muted); font-size: 9px; }
+.admin-details-grid strong { color: #304637; font-size: 11px; overflow-wrap: anywhere; }
+.admin-note-label { display: grid; gap: 7px; color: #3c5043; font-size: 11px; font-weight: 600; }
+.admin-decision-row { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-top: 15px; }
+.admin-decision-row > label { display: grid; gap: 7px; width: min(100%, 250px); color: #3c5043; font-size: 11px; font-weight: 600; }
+.admin-decision-buttons { display: flex; flex-wrap: wrap; gap: 9px; }
+.admin-review-warning { margin: 15px 0 0; color: #8a7041; font-size: 10px; line-height: 1.6; }
+@media (max-width: 600px) {
+  .admin-application-header, .admin-decision-row { align-items: stretch; flex-direction: column; }
+  .admin-details-grid { grid-template-columns: 1fr; }
+  .admin-decision-row > label { width: 100%; }
+}
