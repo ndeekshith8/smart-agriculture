@@ -7,7 +7,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import expire_owner_verification_if_needed, get_current_user
 from app.auth.schemas import (
     LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserResponse,
 )
@@ -158,6 +158,7 @@ def owner_application_status(payload: LoginRequest, db: Session = Depends(get_db
     profile = db.get(OwnerProfile, user.id)
     if profile is None:
         raise HTTPException(status_code=404, detail="Owner application not found.")
+    expire_owner_verification_if_needed(db, user)
     messages = {
         "pending": "Your application is awaiting review. You can sign in after approval.",
         "verified": "Your owner application is approved. You can sign in now.",
@@ -185,9 +186,13 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     )))
     if user is None or user.password_hash is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="The login details are incorrect.")
+    if user.role == "owner":
+        expire_owner_verification_if_needed(db, user)
     if user.account_status != "active":
         if user.role == "owner" and user.owner_profile:
-            if user.owner_profile.verification_status == "pending":
+            if user.owner_profile.verification_status == "expired":
+                detail = "Your owner verification has expired. Contact support to renew it."
+            elif user.owner_profile.verification_status == "pending":
                 detail = "Your owner application is awaiting review. You can sign in after approval."
             elif user.owner_profile.verification_status == "rejected":
                 detail = "Your owner application was not approved. Please contact support."
@@ -218,6 +223,8 @@ def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
     if expiry <= now:
         raise HTTPException(status_code=401, detail="Refresh session has expired.")
     user = db.get(User, user_id)
+    if user is not None and user.role == "owner":
+        expire_owner_verification_if_needed(db, user)
     if user is None or user.account_status != "active":
         raise HTTPException(status_code=401, detail="Account is unavailable.")
     auth_session.revoked_at = now
