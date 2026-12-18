@@ -30,6 +30,7 @@ export default function AdminWorkspace({ user, request, onLogout }) {
   const [diseaseReports, setDiseaseReports] = useState([]);
   const [expertExpiryDates, setExpertExpiryDates] = useState({});
   const [expertNotes, setExpertNotes] = useState({});
+  const [expertCredentialsReviewed, setExpertCredentialsReviewed] = useState({});
   const [selectedExperts, setSelectedExperts] = useState({});
   const [expiryDates, setExpiryDates] = useState({});
   const [notes, setNotes] = useState({});
@@ -117,6 +118,7 @@ export default function AdminWorkspace({ user, request, onLogout }) {
         method: "POST",
         body: {
           decision,
+          credentials_reviewed: decision === "approve" ? Boolean(expertCredentialsReviewed[application.expert_id]) : false,
           note: expertNotes[application.expert_id] || null,
           ...(decision === "approve" ? { expires_on: expertExpiryDates[application.expert_id] } : {}),
         },
@@ -254,12 +256,13 @@ export default function AdminWorkspace({ user, request, onLogout }) {
                 <div><small>Registration reference</small><strong>{application.professional_registration_number || "Not provided"}</strong></div>
                 <div><small>Service area</small><strong>{[application.service_district, application.service_state].filter(Boolean).join(", ") || "Not provided"}</strong></div>
               </div>
+              <label className="expert-credential-confirm"><input type="checkbox" checked={Boolean(expertCredentialsReviewed[application.expert_id])} onChange={(event) => setExpertCredentialsReviewed((current) => ({ ...current, [application.expert_id]: event.target.checked }))} /> I have checked the original qualification, identity and professional registration documents.</label>
               <label className="admin-note-label">Review note <span className="optional">(optional)</span><input value={expertNotes[application.expert_id] || ""} onChange={(event) => setExpertNotes((current) => ({ ...current, [application.expert_id]: event.target.value }))} maxLength="500" placeholder="Add a note for the applicant" /></label>
               <div className="admin-decision-row">
                 <label>Verification valid until<input type="date" min={earliestExpiry()} value={expertExpiryDates[application.expert_id] || ""} onChange={(event) => setExpertExpiryDates((current) => ({ ...current, [application.expert_id]: event.target.value }))} /></label>
                 <div className="admin-decision-buttons">
                   <button className="secondary-button" disabled={busyId === `expert-${application.expert_id}`} onClick={() => decideExpert(application, "reject")}>Reject</button>
-                  <button className="primary-button" disabled={busyId === `expert-${application.expert_id}` || !expertExpiryDates[application.expert_id]} onClick={() => decideExpert(application, "approve")}>{busyId === `expert-${application.expert_id}` ? "Saving..." : "Approve expert"}</button>
+                  <button className="primary-button" disabled={busyId === `expert-${application.expert_id}` || !expertExpiryDates[application.expert_id] || !expertCredentialsReviewed[application.expert_id]} onClick={() => decideExpert(application, "approve")}>{busyId === `expert-${application.expert_id}` ? "Saving..." : "Approve expert"}</button>
                 </div>
               </div>
               <p className="admin-review-warning">Verify original qualifications, professional registration and identity documents before approval. Entered details alone are not proof of credentials.</p>
