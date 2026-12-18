@@ -215,7 +215,7 @@ def test_expired_owner_verification_revokes_existing_sessions(client):
     assert refreshed.status_code == 401
 
     with Session(app.state.test_engine) as session:
-        profile = session.get(OwnerProfile, owner_id)
+        profile = session.get(OwnerProfile, UUID(owner_id))
         owner = session.get(User, UUID(owner_id))
         assert profile.verification_status == "expired"
         assert owner.account_status == "suspended"
