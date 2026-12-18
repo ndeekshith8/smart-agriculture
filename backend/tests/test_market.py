@@ -103,6 +103,12 @@ def test_admin_can_publish_market_price_and_farmer_can_search(client):
     assert created.status_code == 201
     assert created.json()["price_unit"] == "quintal"
     assert created.json()["is_stale"] is False
+    admin_records = client.get(
+        "/api/v1/admin/market-prices",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert admin_records.status_code == 200
+    assert len(admin_records.json()) == 1
 
     response = client.get(
         "/api/v1/market/prices?crop_name=paddy&district=Guntur",
@@ -176,3 +182,15 @@ def test_profit_estimate_rejects_zero_quantity(client):
         headers={"Authorization": f"Bearer {farmer_token}"},
     )
     assert response.status_code == 422
+
+
+def test_old_market_price_is_marked_stale(client):
+    admin_token = create_admin(client)
+    old_date = (date.today() - timedelta(days=10)).isoformat()
+    response = client.post(
+        "/api/v1/admin/market-prices",
+        json=price_payload(published_on=old_date),
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert response.status_code == 201
+    assert response.json()["is_stale"] is True
