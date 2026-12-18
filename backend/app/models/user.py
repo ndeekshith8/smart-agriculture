@@ -68,6 +68,8 @@ class OwnerProfile(Base):
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     business_name: Mapped[str | None] = mapped_column(String(160))
+    preferred_language: Mapped[str] = mapped_column(String(10), nullable=False, default="te")
+    consent_to_terms_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     owner_type: Mapped[str] = mapped_column(String(20), nullable=False, default="individual")
     registration_reference: Mapped[str | None] = mapped_column(String(100))
     service_village: Mapped[str | None] = mapped_column(String(120))
