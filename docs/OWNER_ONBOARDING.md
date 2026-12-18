@@ -23,7 +23,7 @@ python scripts/create_admin.py
 
 The script prompts for the administrator details and password. It does not contain a default account or password. Keep administrator credentials private. Admin MFA is still a required production security task.
 
-An administrator signs in and uses:
+An administrator signs in to the admin workspace to review and decide pending applications. The screen shows the applicant's contact and service-area details, registration reference, review note and verification expiry date. The same operations are available through:
 - `GET /api/v1/admin/owner-applications` to review pending applications.
 - `POST /api/v1/admin/owner-applications/{owner_id}/decision` to approve or reject an application.
 
