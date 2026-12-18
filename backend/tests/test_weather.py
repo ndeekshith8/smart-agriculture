@@ -110,6 +110,7 @@ def test_weather_forecast_returns_current_and_seven_day_data(client, monkeypatch
     def fake_get(url, params, timeout):
         return FakeResponse({
             "timezone": "Asia/Kolkata",
+            "utc_offset_seconds": 19800,
             "current": {
                 "time": "2026-12-18T15:00",
                 "temperature_2m": 28.4,
@@ -139,6 +140,7 @@ def test_weather_forecast_returns_current_and_seven_day_data(client, monkeypatch
     data = response.json()
     assert data["current"]["temperature_c"] == 28.4
     assert data["current"]["humidity_percent"] == 62
+    assert data["current"]["time"].endswith("+05:30")
     assert len(data["daily"]) == 7
     assert data["attribution"] == "Weather data by Open-Meteo.com"
 
