@@ -96,6 +96,39 @@ def decide_owner_application(
 
 
 
+
+
+@router.get("/market-prices", response_model=list[MarketPriceResponse])
+def list_market_prices(
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_roles("admin")),
+):
+    records = db.scalars(
+        select(MarketPrice).order_by(
+            MarketPrice.published_on.desc(), MarketPrice.created_at.desc()
+        ).limit(100)
+    ).all()
+    return [
+        MarketPriceResponse(
+            id=record.id,
+            crop_name=record.crop_name,
+            variety=record.variety,
+            grade=record.grade,
+            market_name=record.market_name,
+            district=record.district,
+            state=record.state,
+            min_price=record.min_price,
+            max_price=record.max_price,
+            modal_price=record.modal_price,
+            price_unit="quintal",
+            published_on=record.published_on,
+            source_name=record.source_name,
+            source_url=record.source_url,
+            is_stale=record.published_on < date.today() - timedelta(days=7),
+        )
+        for record in records
+    ]
+
 @router.post("/market-prices", response_model=MarketPriceResponse, status_code=201)
 def create_market_price(
     payload: MarketPriceCreate,
