@@ -28,9 +28,8 @@ async function apiRequest(path, { method = "GET", body, token, responseType = "j
     method, headers, body: body === undefined ? undefined : (isFormData ? body : JSON.stringify(body)),
   });
   if (response.status === 204) return null;
-  if (responseType === "blob") return response.blob();
-  const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
     const message = Array.isArray(data.detail)
       ? data.detail.map((item) => item.msg).join(" ")
       : data.detail || "Something went wrong. Please try again.";
@@ -38,7 +37,8 @@ async function apiRequest(path, { method = "GET", body, token, responseType = "j
     error.status = response.status;
     throw error;
   }
-  return data;
+  if (responseType === "blob") return response.blob();
+  return response.json();
 }
 
 function today() {
