@@ -147,6 +147,10 @@ def request_booking(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("farmer")),
 ):
+    # Serialize booking requests from this farmer so a reused key cannot race
+    # against a request for a different listing.
+    db.scalar(select(User).where(User.id == current_user.id).with_for_update())
+
     existing = _existing_idempotent_booking(
         db, current_user.id, idempotency_key, listing_id, payload
     )
