@@ -1,17 +1,20 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 class Settings(BaseSettings):
     app_name: str = "Smart Agriculture API"
     app_env: str = "development"
     api_v1_prefix: str = "/api/v1"
-    database_url: str = "postgresql+psycopg://smart_agri:local_dev_only_change_me@localhost:5432/smart_agriculture"
+    database_url: str = "postgresql+psycopg://smart_agri:change_this_password@localhost:5432/smart_agriculture"
     frontend_origin: str = "http://localhost:5173"
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
