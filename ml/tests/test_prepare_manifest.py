@@ -55,6 +55,8 @@ def test_manifest_validation_creates_class_labels_and_hashes(tmp_path):
     assert len(result) == 3
     assert result[0]["class_label"] == "Rice::Blast"
     assert len(result[0]["sha256"]) == 64
+    assert result[0]["license_id"] == "CC-BY-4.0"
+    assert result[0]["commercial_use_status"] == "allowed_with_attribution"
 
 
 def test_manifest_rejects_same_plant_group_in_multiple_splits(tmp_path):
