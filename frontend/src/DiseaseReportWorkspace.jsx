@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LanguageSwitcher } from "./i18n.jsx";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -115,7 +116,7 @@ export default function DiseaseReportWorkspace({ user, request, cropCycles, onBa
     <main className="workspace-shell">
       <header className="app-header">
         <a className="brand" href="/"><span className="brand-icon">SA</span> Smart Agriculture</a>
-        <div className="user-menu"><span>{user.full_name}</span><button className="text-button" onClick={onBack}>Back to farm</button></div>
+        <div className="user-menu"><LanguageSwitcher onChange={(next) => request("/auth/preferences", { method: "PATCH", body: { preferred_language: next } })} /><span>{user.full_name}</span><button className="text-button" onClick={onBack}>Back to farm</button></div>
       </header>
 
       <section className="workspace-heading">
