@@ -12,6 +12,13 @@ def test_liveness_returns_alive():
     assert response.json() == {"status": "alive"}
 
 
+def test_readiness_confirms_database_connection():
+    response = client.get("/health/ready")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready", "database": "connected"}
+
+
 def test_root_returns_api_message():
     response = client.get("/")
 
