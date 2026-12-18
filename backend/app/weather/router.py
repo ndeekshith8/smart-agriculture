@@ -40,6 +40,13 @@ def _provider_urls() -> tuple[str, str, dict[str, str]]:
     return geocoding_url, forecast_url, params
 
 
+def _geocoding_query(name: str) -> str:
+    parts = [part.strip() for part in name.split(",") if part.strip()]
+    if len(parts) > 2:
+        return f"{parts[0]}, {parts[-1]}"
+    return ", ".join(parts)
+
+
 def _get_json(url: str, params: dict) -> dict:
     try:
         response = httpx.get(url, params=params, timeout=8.0)
@@ -63,7 +70,7 @@ def search_weather_locations(
     geocoding_url, _, auth_params = _provider_urls()
     params = {
         **auth_params,
-        "name": name.strip(),
+        "name": _geocoding_query(name),
         "count": 5,
         "language": "en",
         "format": "json",
