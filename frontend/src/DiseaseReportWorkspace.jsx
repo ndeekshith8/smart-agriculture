@@ -17,6 +17,7 @@ export default function DiseaseReportWorkspace({ user, request, cropCycles, onBa
   const [notice, setNotice] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [selectedReport, setSelectedReport] = useState("");
+  const [consentBusyId, setConsentBusyId] = useState("");
 
   async function loadReports() {
     setLoading(true);
@@ -39,6 +40,28 @@ export default function DiseaseReportWorkspace({ user, request, cropCycles, onBa
       if (imageUrl) URL.revokeObjectURL(imageUrl);
     };
   }, [imageUrl]);
+
+
+
+  async function updateConsent(report, consent) {
+    setConsentBusyId(report.id);
+    setError("");
+    setNotice("");
+    try {
+      await request(`/farmer/disease-reports/${report.id}/consent`, {
+        method: "PATCH",
+        body: { consent_to_expert_review: consent },
+      });
+      setNotice(consent
+        ? "You agreed to share this report with a verified agricultural expert."
+        : "Expert sharing consent has been withdrawn. Assigned experts can no longer open this report.");
+      await loadReports();
+    } catch (err) {
+      setError(err.message || "Your sharing preference could not be updated.");
+    } finally {
+      setConsentBusyId("");
+    }
+  }
 
   async function submitReport(event) {
     event.preventDefault();
@@ -133,7 +156,7 @@ export default function DiseaseReportWorkspace({ user, request, cropCycles, onBa
             {report.farmer_notes && <p>{report.farmer_notes}</p>}
             <div className="disease-report-card-footer">
               <span>{report.image_available ? "Private photo saved" : "Photo unavailable"}</span>
-              <button className="text-button" disabled={!report.image_available} onClick={() => viewImage(report)}>View photo</button>
+              <div className="disease-report-actions"><button className="text-button" disabled={!report.image_available} onClick={() => viewImage(report)}>View photo</button>{report.consent_to_expert_review ? <button className="text-button" disabled={consentBusyId === report.id} onClick={() => updateConsent(report, false)}>{consentBusyId === report.id ? "Updating..." : "Stop expert sharing"}</button> : report.status === "submitted" ? <button className="text-button" disabled={consentBusyId === report.id} onClick={() => updateConsent(report, true)}>{consentBusyId === report.id ? "Updating..." : "Share with expert"}</button> : null}</div>
             </div>
             {report.consent_to_expert_review && <p className="disease-ai-status">You agreed to share this report with a verified agricultural expert. Assignment may still be pending.</p>}
             {report.expert_guidance && <div className="expert-guidance-card"><strong>Expert guidance{report.expert_name ? ` · ${report.expert_name}` : ""}</strong><p>{report.expert_guidance}</p></div>}
