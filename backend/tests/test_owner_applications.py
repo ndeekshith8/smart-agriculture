@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,7 +11,7 @@ from app.core.config import settings
 from app.core.security import hash_password
 from app.db import Base, get_db
 from app.main import app
-from app.models import User
+from app.models import OwnerProfile, User
 
 
 @pytest.fixture()
@@ -177,3 +177,44 @@ def test_owner_approval_requires_a_future_expiry_date(client):
         headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert response.status_code == 422
+
+
+def test_expired_owner_verification_revokes_existing_sessions(client):
+    application = client.post("/api/v1/auth/register-owner", json=owner_payload())
+    owner_id = application.json()["user_id"]
+    admin_token = create_admin(client)
+    approval = client.post(
+        f"/api/v1/admin/owner-applications/{owner_id}/decision",
+        json={"decision": "approve", "expires_on": (date.today() + timedelta(days=30)).isoformat()},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert approval.status_code == 200
+
+    owner_login = client.post("/api/v1/auth/login", json={
+        "identifier": "owner@example.com",
+        "password": "A-strong-password-123",
+    })
+    assert owner_login.status_code == 200
+    access_token = owner_login.json()["access_token"]
+    refresh_token = owner_login.json()["refresh_token"]
+
+    with Session(app.state.test_engine) as session:
+        profile = session.get(OwnerProfile, owner_id)
+        profile.verification_expires_at = datetime.now(timezone.utc) - timedelta(days=1)
+        session.commit()
+
+    protected = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {access_token}"},
+    )
+    assert protected.status_code == 403
+    assert "expired" in protected.json()["detail"].lower()
+
+    refreshed = client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token})
+    assert refreshed.status_code == 401
+
+    with Session(app.state.test_engine) as session:
+        profile = session.get(OwnerProfile, owner_id)
+        owner = session.get(User, owner_id)
+        assert profile.verification_status == "expired"
+        assert owner.account_status == "suspended"
