@@ -124,3 +124,53 @@ input:focus, select:focus { border-color: #6c9876; box-shadow: 0 0 0 3px rgba(80
   .farm-list-card .card-heading { grid-column: auto; }
   .crop-record { align-items: start; }
 }
+
+/* Equipment marketplace */
+.marketplace-heading-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.marketplace-search { margin: 5px 0 28px; padding: 20px; }
+.search-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; align-items: end; gap: 13px; }
+.search-form label, .marketplace-form label, .booking-form label { display: grid; gap: 7px; color: #3c5043; font-size: 11px; font-weight: 600; }
+.search-form .primary-button { min-width: 140px; }
+.marketplace-section { margin: 28px 0 38px; }
+.section-title-row { display: flex; justify-content: space-between; align-items: end; gap: 15px; margin-bottom: 15px; }
+.section-title-row .eyebrow { margin-bottom: 5px; }
+.section-title-row h2 { margin: 0; font-size: 21px; letter-spacing: -.5px; }
+.marketplace-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+.market-card { min-width: 0; padding: 19px; border: 1px solid var(--line); border-radius: 12px; background: white; box-shadow: 0 8px 24px rgba(30, 58, 38, .025); }
+.market-card-top { display: flex; justify-content: space-between; align-items: center; gap: 9px; }
+.category-chip { padding: 5px 8px; border-radius: 20px; color: #41654a; background: #edf5eb; font-size: 9px; font-weight: 700; }
+.market-condition { color: var(--muted); font-size: 9px; text-align: right; }
+.market-card h3 { margin: 14px 0 7px; font-size: 16px; line-height: 1.35; }
+.market-card-location { min-height: 30px; margin: 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.market-price { margin: 13px 0 8px; color: var(--green-dark); font-family: Manrope, sans-serif; font-size: 18px; font-weight: 800; }
+.market-description { margin: 8px 0; color: #64746a; font-size: 10px; line-height: 1.6; }
+.booking-details { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.booking-details summary { color: var(--green); font-size: 11px; font-weight: 700; cursor: pointer; }
+.booking-form { display: grid; gap: 12px; padding-top: 14px; }
+.booking-form label input { min-height: 39px; }
+.marketplace-form-card { margin: 10px 0 30px; padding: 23px; }
+.marketplace-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.marketplace-form .form-actions { grid-column: 1 / -1; }
+.marketplace-empty { padding: 38px 20px; border: 1px dashed #d8e4d6; border-radius: 12px; background: rgba(255,255,255,.6); }
+.booking-list { display: grid; gap: 10px; }
+.booking-card { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.booking-card strong { font-size: 12px; }
+.booking-card p { margin: 5px 0; color: var(--muted); font-size: 10px; }
+.booking-card small { color: #9aa59d; font-size: 9px; }
+.booking-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 9px; }
+.status-pill.requested { color: #806a33; background: #fbf5e6; }
+.status-pill.accepted { color: #356443; background: #edf6eb; }
+.status-pill.rejected, .status-pill.cancelled { color: #8a5550; background: #fbefed; }
+.status-pill.completed { color: #315f80; background: #edf5fa; }
+.marketplace-privacy-note { margin: 30px 0 20px; color: #7d8c81; font-size: 10px; line-height: 1.6; }
+@media (max-width: 900px) {
+  .marketplace-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .search-form { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .marketplace-grid, .marketplace-form, .search-form { grid-template-columns: 1fr; }
+  .marketplace-form .form-actions { grid-column: auto; }
+  .booking-card { align-items: flex-start; flex-direction: column; }
+  .booking-actions { justify-content: flex-start; }
+  .marketplace-heading-actions { width: 100%; }
+}
