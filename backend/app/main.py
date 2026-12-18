@@ -5,8 +5,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.auth.router import router as auth_router
 from app.core.config import settings
 from app.db import check_database_connection
+from app.farms.router import router as farmer_router
 
-app = FastAPI(title=settings.app_name, version="0.2.0",
+app = FastAPI(title=settings.app_name, version="0.3.0",
     description="Backend services for the Smart Agriculture platform.")
 
 app.add_middleware(CORSMiddleware, allow_origins=[settings.frontend_origin],
@@ -14,6 +15,7 @@ app.add_middleware(CORSMiddleware, allow_origins=[settings.frontend_origin],
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key"])
 
 app.include_router(auth_router, prefix=settings.api_v1_prefix)
+app.include_router(farmer_router, prefix=settings.api_v1_prefix)
 
 @app.get("/", tags=["General"])
 def root():
