@@ -112,6 +112,7 @@ pytest
 - [Owner registration and verification](docs/OWNER_ONBOARDING.md)
 - [Farm transport](docs/TRANSPORT.md)
 - [Market prices and profit estimate](docs/MARKET_PRICES_AND_PROFIT.md)
+- [Weather integration and provider licensing](docs/WEATHER.md)
 
 ## License
 
