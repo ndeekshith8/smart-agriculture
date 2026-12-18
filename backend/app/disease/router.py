@@ -77,11 +77,16 @@ def _sanitize_image(raw: bytes, content_type: str | None) -> bytes:
 def _report_response(db: Session, report: DiseaseReport) -> DiseaseReportResponse:
     cycle = db.get(CropCycle, report.crop_cycle_id)
     image_path = Path(settings.upload_storage_path).resolve() / report.image_storage_key
+    expert = db.get(User, report.expert_id) if report.expert_id else None
     return DiseaseReportResponse(
         id=report.id,
         crop_cycle_id=report.crop_cycle_id,
         crop_name=cycle.crop_name if cycle else "Crop record",
         farmer_notes=report.farmer_notes,
+        consent_to_expert_review=report.consent_to_expert_review,
+        expert_guidance=report.expert_notes,
+        expert_name=expert.full_name if expert else None,
+        expert_reviewed_at=report.expert_reviewed_at,
         status=report.status,
         ai_status=report.ai_status,
         ai_prediction=report.ai_prediction,
@@ -96,6 +101,7 @@ def create_disease_report(
     crop_cycle_id: UUID = Form(),
     farmer_notes: str | None = Form(default=None, max_length=1000),
     image: UploadFile = File(),
+    consent_to_expert_review: bool = Form(default=False),
     current_user: User = Depends(require_roles("farmer")),
     db: Session = Depends(get_db),
 ):
@@ -128,6 +134,7 @@ def create_disease_report(
             image_storage_key=storage_key,
             image_mime_type="image/jpeg",
             farmer_notes=farmer_notes.strip() if farmer_notes else None,
+            consent_to_expert_review=consent_to_expert_review,
             status="submitted",
             ai_status="not_configured",
         )
