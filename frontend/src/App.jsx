@@ -3,6 +3,7 @@ import Marketplace from "./Marketplace.jsx";
 import AdminWorkspace from "./AdminWorkspace.jsx";
 import MarketAndProfit from "./MarketAndProfit.jsx";
 import WeatherWorkspace from "./WeatherWorkspace.jsx";
+import DiseaseReportWorkspace from "./DiseaseReportWorkspace.jsx";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 const soilOptions = [
@@ -18,14 +19,16 @@ const cropOptions = ["Paddy", "Cotton", "Maize", "Chilli", "Groundnut", "Turmeri
 const seasonOptions = [["kharif", "Kharif"], ["rabi", "Rabi"], ["zaid", "Zaid"],
   ["perennial", "Perennial"], ["other", "Not sure"]];
 
-async function apiRequest(path, { method = "GET", body, token, headers: extraHeaders = {} } = {}) {
+async function apiRequest(path, { method = "GET", body, token, responseType = "json", headers: extraHeaders = {} } = {}) {
   const headers = { ...extraHeaders };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(`${API_BASE}${path}`, {
-    method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+    method, headers, body: body === undefined ? undefined : (isFormData ? body : JSON.stringify(body)),
   });
   if (response.status === 204) return null;
+  if (responseType === "blob") return response.blob();
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = Array.isArray(data.detail)
@@ -59,6 +62,7 @@ export default function App() {
   const [showMarketplace, setShowMarketplace] = useState(false);
   const [showMarket, setShowMarket] = useState(false);
   const [showWeather, setShowWeather] = useState(false);
+  const [showDiseaseReports, setShowDiseaseReports] = useState(false);
 
   function saveSession(session) {
     setAccessToken(session.access_token);
@@ -75,6 +79,7 @@ export default function App() {
     setShowMarketplace(false);
     setShowMarket(false);
     setShowWeather(false);
+    setShowDiseaseReports(false);
     setPlots([]);
     setActivePlot(null);
     setCropCycles([]);
@@ -349,6 +354,10 @@ export default function App() {
     );
   }
 
+  if (showDiseaseReports && user.role === "farmer") {
+    return <DiseaseReportWorkspace user={user} request={authenticatedRequest} cropCycles={cropCycles} onBack={() => setShowDiseaseReports(false)} />;
+  }
+
   if (showWeather && user.role === "farmer") {
     return <WeatherWorkspace user={user} request={authenticatedRequest} initialPlot={activePlot} onBack={() => setShowWeather(false)} />;
   }
@@ -369,7 +378,7 @@ export default function App() {
     <main className="workspace-shell">
       <header className="app-header">
         <a className="brand" href="/"><span className="brand-icon">SA</span> Smart Agriculture</a>
-        <div className="user-menu">{user.role === "farmer" && <><button className="text-button" onClick={() => setShowWeather(true)}>Weather</button><button className="text-button" onClick={() => setShowMarket(true)}>Market & profit</button><button className="text-button" onClick={() => setShowMarketplace(true)}>Equipment marketplace</button></>}<span>{user.full_name}</span><button className="text-button" onClick={handleLogout}>Sign out</button></div>
+        <div className="user-menu">{user.role === "farmer" && <><button className="text-button" onClick={() => setShowDiseaseReports(true)}>Crop health</button><button className="text-button" onClick={() => setShowWeather(true)}>Weather</button><button className="text-button" onClick={() => setShowMarket(true)}>Market & profit</button><button className="text-button" onClick={() => setShowMarketplace(true)}>Equipment marketplace</button></>}<span>{user.full_name}</span><button className="text-button" onClick={handleLogout}>Sign out</button></div>
       </header>
       <section className="workspace-heading">
         <div><p className="eyebrow">Farmer workspace</p><h1>Your farm, your progress.</h1><p>Start with your field details. You can add more farms whenever you need.</p></div>
