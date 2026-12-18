@@ -39,6 +39,8 @@ jobs:
         run: alembic upgrade head
       - name: Run backend tests
         run: pytest
+      - name: Run ML dataset validation tests
+        run: PYTHONPATH=.. pytest ../ml/tests
 
   frontend:
     runs-on: ubuntu-latest
