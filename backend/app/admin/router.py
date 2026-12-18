@@ -1,13 +1,14 @@
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import require_roles
 from app.db import get_db
-from app.models import OwnerProfile, User
+from app.models import MarketPrice, OwnerProfile, User
+from app.market.schemas import MarketPriceCreate, MarketPriceResponse
 from app.admin.schemas import OwnerApplicationAdminResponse, OwnerApplicationDecision
 
 router = APIRouter(prefix="/admin", tags=["Administration"])
@@ -91,4 +92,54 @@ def decide_owner_application(
         service_state=profile.service_state,
         verification_status=profile.verification_status,
         created_at=owner.created_at,
+    )
+
+
+
+@router.post("/market-prices", response_model=MarketPriceResponse, status_code=201)
+def create_market_price(
+    payload: MarketPriceCreate,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_roles("admin")),
+):
+    duplicate_query = select(MarketPrice.id).where(
+        func.lower(MarketPrice.crop_name) == payload.crop_name.lower(),
+        func.lower(MarketPrice.market_name) == payload.market_name.lower(),
+        MarketPrice.published_on == payload.published_on,
+        MarketPrice.source_name == payload.source_name,
+    )
+    if payload.variety is None:
+        duplicate_query = duplicate_query.where(MarketPrice.variety.is_(None))
+    else:
+        duplicate_query = duplicate_query.where(MarketPrice.variety == payload.variety)
+    if payload.grade is None:
+        duplicate_query = duplicate_query.where(MarketPrice.grade.is_(None))
+    else:
+        duplicate_query = duplicate_query.where(MarketPrice.grade == payload.grade)
+    if db.scalar(duplicate_query):
+        raise HTTPException(status_code=409, detail="A price record for this crop, market, date and source already exists.")
+
+    record = MarketPrice(
+        **payload.model_dump(exclude={"source_url"}),
+        source_url=str(payload.source_url) if payload.source_url else None,
+    )
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+    return MarketPriceResponse(
+        id=record.id,
+        crop_name=record.crop_name,
+        variety=record.variety,
+        grade=record.grade,
+        market_name=record.market_name,
+        district=record.district,
+        state=record.state,
+        min_price=record.min_price,
+        max_price=record.max_price,
+        modal_price=record.modal_price,
+        price_unit="quintal",
+        published_on=record.published_on,
+        source_name=record.source_name,
+        source_url=record.source_url,
+        is_stale=record.published_on < date.today() - timedelta(days=7),
     )
