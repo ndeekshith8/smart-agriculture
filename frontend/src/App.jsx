@@ -375,9 +375,7 @@ export default function App() {
             </div>
             <h2>{authMode === "register" ? t("auth.createFarmer") : authMode === "owner-register" ? t("auth.applyOwner") : authMode === "owner-status" ? t("auth.checkOwner") : authMode === "expert-register" ? t("auth.applyExpert") : authMode === "expert-status" ? t("auth.checkExpert") : t("auth.signIn")}</h2>
             <p className="form-help">{authMode === "register" ? t("auth.enterDetails") : authMode === "owner-register" ? t("auth.ownerHelp") : authMode === "owner-status" || authMode === "expert-status" ? t("auth.applicationHelp") : authMode === "expert-register" ? t("auth.expertHelp") : t("auth.signInHelp")}</p>
-            <VoiceCommandBar onCommand={handleVoiceCommand} />
-
-      {notice && <p className="message success">{notice}</p>}
+            {notice && <p className="message success">{notice}</p>}
             <form onSubmit={handleAuth} className="form-stack">
               {authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? (
                 <>
@@ -462,6 +460,7 @@ export default function App() {
         <div><p className="eyebrow">{t("farm.workspace")}</p><h1>{t("farm.heading")}</h1><p>{t("farm.intro")}</p></div>
         {!showPlotForm && <button className="secondary-button" onClick={() => {setShowPlotForm(true);setShowCropForm(false);setError("");}}>+ {t("farm.addFarm")}</button>}
       </section>
+      <VoiceCommandBar onCommand={handleVoiceCommand} />
       {notice && <p className="message success">{notice}</p>}
       {error && <p className="message error">{error}</p>}
 
