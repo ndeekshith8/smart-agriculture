@@ -207,3 +207,33 @@ def test_production_weather_rejects_unlicensed_public_endpoint(client, monkeypat
     )
     assert response.status_code == 503
     assert "licensed commercial geocoding endpoint" in response.json()["detail"]
+
+
+def test_production_weather_uses_configured_commercial_credentials(client, monkeypatch):
+    token = farmer_token(client)
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "weather_commercial_license_confirmed", True)
+    monkeypatch.setattr(settings, "weather_api_key", "licensed-test-key")
+    monkeypatch.setattr(
+        settings,
+        "weather_forecast_url",
+        "https://customer-api.open-meteo.com/v1/forecast",
+    )
+    monkeypatch.setattr(
+        settings,
+        "weather_geocoding_url",
+        "https://customer-geocoding-api.open-meteo.com/v1/search",
+    )
+    calls = []
+
+    def fake_get(url, params, timeout):
+        calls.append(params)
+        return FakeResponse({"results": []})
+
+    monkeypatch.setattr("app.weather.router.httpx.get", fake_get)
+    response = client.get(
+        "/api/v1/weather/locations?name=Bapatla",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 200
+    assert calls[0]["apikey"] == "licensed-test-key"
