@@ -11,7 +11,7 @@ from app.auth.dependencies import (
     expire_expert_verification_if_needed, expire_owner_verification_if_needed, get_current_user,
 )
 from app.auth.schemas import (
-    LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserResponse,
+    LanguagePreferenceUpdate, LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserResponse,
 )
 from app.core.security import (
     create_access_token, create_refresh_token, decode_token, hash_password, verify_password,
@@ -360,4 +360,26 @@ def logout(
 
 @router.get("/me", response_model=UserResponse)
 def me(current_user: User = Depends(get_current_user)):
+    return _user_response(current_user)
+
+
+@router.patch("/preferences", response_model=UserResponse)
+def update_preferences(
+    payload: LanguagePreferenceUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.role == "farmer":
+        profile = db.get(FarmerProfile, current_user.id)
+    elif current_user.role == "owner":
+        profile = db.get(OwnerProfile, current_user.id)
+    elif current_user.role == "expert":
+        profile = db.get(AgriculturalExpertProfile, current_user.id)
+    else:
+        profile = None
+
+    if profile is not None:
+        profile.preferred_language = payload.preferred_language
+        db.commit()
+        db.refresh(profile)
     return _user_response(current_user)
