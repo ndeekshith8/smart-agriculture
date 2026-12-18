@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Marketplace from "./Marketplace.jsx";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 const soilOptions = [
@@ -14,8 +15,8 @@ const cropOptions = ["Paddy", "Cotton", "Maize", "Chilli", "Groundnut", "Turmeri
 const seasonOptions = [["kharif", "Kharif"], ["rabi", "Rabi"], ["zaid", "Zaid"],
   ["perennial", "Perennial"], ["other", "Not sure"]];
 
-async function apiRequest(path, { method = "GET", body, token } = {}) {
-  const headers = {};
+async function apiRequest(path, { method = "GET", body, token, headers: extraHeaders = {} } = {}) {
+  const headers = { ...extraHeaders };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(`${API_BASE}${path}`, {
@@ -52,6 +53,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [showMarketplace, setShowMarketplace] = useState(false);
 
   function saveSession(session) {
     setAccessToken(session.access_token);
@@ -59,12 +61,14 @@ export default function App() {
     sessionStorage.setItem("sa_access_token", session.access_token);
     sessionStorage.setItem("sa_refresh_token", session.refresh_token);
     setUser(session.user);
+    setShowMarketplace(session.user.role === "owner");
   }
 
   function clearSession() {
     setAccessToken("");
     setRefreshToken("");
     setUser(null);
+    setShowMarketplace(false);
     setPlots([]);
     setActivePlot(null);
     setCropCycles([]);
@@ -72,7 +76,13 @@ export default function App() {
     sessionStorage.removeItem("sa_refresh_token");
   }
 
-  async function loadWorkspace(token) {
+  async function loadWorkspace(token, profile = user) {
+    if (profile && profile.role !== "farmer") {
+      setPlots([]);
+      setActivePlot(null);
+      setCropCycles([]);
+      return;
+    }
     const savedPlots = await apiRequest("/farmer/plots", { token });
     setPlots(savedPlots);
     if (savedPlots.length) {
@@ -115,9 +125,10 @@ export default function App() {
         }
         if (mounted) {
           setUser(profile);
+          setShowMarketplace(profile.role === "owner");
           setAccessToken(token);
           setRefreshToken(sessionStorage.getItem("sa_refresh_token") || "");
-          await loadWorkspace(token);
+          await loadWorkspace(token, profile);
         }
       } catch {
         if (mounted) clearSession();
@@ -158,7 +169,7 @@ export default function App() {
       const session = await apiRequest(authMode === "register" ? "/auth/register" : "/auth/login",
         { method: "POST", body });
       saveSession(session);
-      await loadWorkspace(session.access_token);
+      await loadWorkspace(session.access_token, session.user);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -292,11 +303,15 @@ export default function App() {
     );
   }
 
+  if (showMarketplace && (user.role === "farmer" || user.role === "owner")) {
+    return <Marketplace user={user} request={authenticatedRequest} onBack={() => setShowMarketplace(false)} onLogout={handleLogout} />;
+  }
+
   return (
     <main className="workspace-shell">
       <header className="app-header">
         <a className="brand" href="/"><span className="brand-icon">SA</span> Smart Agriculture</a>
-        <div className="user-menu"><span>{user.full_name}</span><button className="text-button" onClick={handleLogout}>Sign out</button></div>
+        <div className="user-menu">{user.role === "farmer" && <button className="text-button" onClick={() => setShowMarketplace(true)}>Equipment marketplace</button>}<span>{user.full_name}</span><button className="text-button" onClick={handleLogout}>Sign out</button></div>
       </header>
       <section className="workspace-heading">
         <div><p className="eyebrow">Farmer workspace</p><h1>Your farm, your progress.</h1><p>Start with your field details. You can add more farms whenever you need.</p></div>
