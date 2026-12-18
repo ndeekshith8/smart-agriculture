@@ -41,10 +41,12 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["owner_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index("ix_equipment_listings_search", "equipment_listings",
-                    ["status", "category", "service_district", "service_state"])
-    op.create_index("ix_equipment_listings_owner_created", "equipment_listings",
-                    ["owner_id", "created_at"])
+    op.create_index(
+        "ix_equipment_listings_search",
+        "equipment_listings",
+        ["status", "category", "service_district", "service_state"],
+    )
+    op.create_index("ix_equipment_listings_owner_created", "equipment_listings", ["owner_id", "created_at"])
 
     op.create_table(
         "equipment_bookings",
@@ -52,6 +54,7 @@ def upgrade() -> None:
         sa.Column("listing_id", sa.Uuid(as_uuid=True), nullable=False),
         sa.Column("farmer_id", sa.Uuid(as_uuid=True), nullable=False),
         sa.Column("owner_id", sa.Uuid(as_uuid=True), nullable=False),
+        sa.Column("idempotency_key", sa.String(length=80), nullable=False),
         sa.Column("start_date", sa.Date(), nullable=False),
         sa.Column("end_date", sa.Date(), nullable=False),
         sa.Column("notes", sa.String(length=1000), nullable=True),
@@ -68,13 +71,18 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["farmer_id"], ["users.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["owner_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint(
+            "farmer_id", "idempotency_key",
+            name="uq_equipment_booking_farmer_idempotency",
+        ),
     )
-    op.create_index("ix_equipment_bookings_listing_dates", "equipment_bookings",
-                    ["listing_id", "status", "start_date", "end_date"])
-    op.create_index("ix_equipment_bookings_farmer_created", "equipment_bookings",
-                    ["farmer_id", "created_at"])
-    op.create_index("ix_equipment_bookings_owner_created", "equipment_bookings",
-                    ["owner_id", "created_at"])
+    op.create_index(
+        "ix_equipment_bookings_listing_dates",
+        "equipment_bookings",
+        ["listing_id", "status", "start_date", "end_date"],
+    )
+    op.create_index("ix_equipment_bookings_farmer_created", "equipment_bookings", ["farmer_id", "created_at"])
+    op.create_index("ix_equipment_bookings_owner_created", "equipment_bookings", ["owner_id", "created_at"])
 
 
 def downgrade() -> None:
