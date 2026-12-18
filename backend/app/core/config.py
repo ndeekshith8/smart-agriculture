@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     auth_secret_key: str | None = None
     access_token_minutes: int = 15
     refresh_token_days: int = 7
+    weather_provider: str = "disabled"
+    weather_geocoding_url: str = "https://geocoding-api.open-meteo.com/v1/search"
+    weather_forecast_url: str = "https://api.open-meteo.com/v1/forecast"
+    weather_api_key: str | None = None
+    weather_commercial_license_confirmed: bool = False
 
     model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8", extra="ignore")
