@@ -13,6 +13,10 @@ class DiseaseReportResponse(BaseModel):
     crop_cycle_id: UUID
     crop_name: str
     farmer_notes: str | None
+    consent_to_expert_review: bool
+    expert_guidance: str | None
+    expert_name: str | None
+    expert_reviewed_at: datetime | None
     status: Literal["submitted", "under_review", "resolved", "closed"]
     ai_status: Literal["not_configured", "queued", "completed", "uncertain", "failed"]
     ai_prediction: str | None
