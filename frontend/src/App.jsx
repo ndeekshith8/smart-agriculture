@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Marketplace from "./Marketplace.jsx";
+import AdminWorkspace from "./AdminWorkspace.jsx";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 const soilOptions = [
@@ -340,6 +341,10 @@ export default function App() {
         </section>
       </main>
     );
+  }
+
+  if (user.role === "admin") {
+    return <AdminWorkspace user={user} request={authenticatedRequest} onLogout={handleLogout} />;
   }
 
   if (showMarketplace && (user.role === "farmer" || user.role === "owner")) {
