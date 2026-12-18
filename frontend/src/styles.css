@@ -289,3 +289,24 @@ input:focus, select:focus { border-color: #6c9876; box-shadow: 0 0 0 3px rgba(80
   .forecast-day small { grid-column: 3 / -1; text-align: left; }
   .forecast-day-description { font-size: 9px; }
 }
+
+.disease-report-form-card, .disease-history-panel { margin: 12px 0 22px; padding: 22px; }
+.disease-report-form { display: grid; gap: 14px; margin-top: 17px; }
+.disease-report-form label { display: grid; gap: 7px; color: #3c5043; font-size: 11px; font-weight: 600; }
+.disease-report-form label small { color: var(--muted); font-size: 9px; font-weight: 400; }
+.disease-report-form textarea { resize: vertical; min-height: 80px; }
+.disease-disclaimer { margin: 15px 0 0; padding: 12px 14px; border-left: 3px solid #b99a58; background: #fbf8ef; color: #75643f; font-size: 10px; line-height: 1.6; }
+.disease-report-list { display: grid; gap: 10px; margin-top: 16px; }
+.disease-report-card { padding: 15px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.disease-report-card-top, .disease-report-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.disease-report-card-top > div { display: grid; gap: 5px; }
+.disease-report-card-top strong { color: #304637; font-size: 12px; }
+.disease-report-card-top small, .disease-report-card-footer span { color: var(--muted); font-size: 9px; }
+.disease-report-card > p { margin: 12px 0; color: #526157; font-size: 10px; line-height: 1.6; }
+.disease-report-card-footer { padding-top: 10px; border-top: 1px solid var(--line); }
+.disease-report-card .disease-ai-status { margin: 9px 0 0; color: #8a7041; font-size: 9px; }
+.disease-image-preview { display: grid; justify-items: start; gap: 9px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.disease-image-preview img { display: block; max-width: 100%; max-height: 420px; border-radius: 9px; object-fit: contain; background: #f3f5f1; }
+@media (max-width: 600px) {
+  .disease-report-card-top, .disease-report-card-footer { align-items: flex-start; }
+}
