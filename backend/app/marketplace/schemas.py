@@ -15,6 +15,8 @@ BookingStatus = Literal["requested", "accepted", "rejected", "cancelled", "compl
 
 
 class ListingCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     category: ListingCategory
     title: str = Field(min_length=3, max_length=140)
     description: str | None = Field(default=None, max_length=3000)
@@ -29,6 +31,8 @@ class ListingCreate(BaseModel):
 
 
 class ListingUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     title: str | None = Field(default=None, min_length=3, max_length=140)
     description: str | None = Field(default=None, max_length=3000)
     price_amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
@@ -41,6 +45,9 @@ class ListingUpdate(BaseModel):
     def require_change(self):
         if not self.model_fields_set:
             raise ValueError("Provide at least one field to update.")
+        for field in ("title", "price_amount", "price_unit", "status"):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be cleared.")
         return self
 
 
