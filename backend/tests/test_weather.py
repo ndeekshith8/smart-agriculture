@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -165,3 +166,40 @@ def test_production_weather_requires_commercial_license_and_key(client, monkeypa
 def test_weather_endpoints_require_farmer_authentication(client):
     response = client.get("/api/v1/weather/locations?name=Bapatla")
     assert response.status_code == 401
+
+
+def test_weather_forecast_rejects_coordinates_outside_india(client):
+    token = farmer_token(client)
+    response = client.get(
+        "/api/v1/weather/forecast?latitude=45&longitude=80&location_name=Outside",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 422
+
+
+def test_weather_provider_timeout_returns_controlled_error(client, monkeypatch):
+    token = farmer_token(client)
+
+    def fake_get(url, params, timeout):
+        raise httpx.TimeoutException("provider timeout")
+
+    monkeypatch.setattr("app.weather.router.httpx.get", fake_get)
+    response = client.get(
+        "/api/v1/weather/locations?name=Bapatla",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 502
+    assert "temporarily unavailable" in response.json()["detail"]
+
+
+def test_production_weather_rejects_unlicensed_public_endpoint(client, monkeypatch):
+    token = farmer_token(client)
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "weather_commercial_license_confirmed", True)
+    monkeypatch.setattr(settings, "weather_api_key", "test-key")
+    response = client.get(
+        "/api/v1/weather/locations?name=Bapatla",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 503
+    assert "licensed commercial geocoding endpoint" in response.json()["detail"]
