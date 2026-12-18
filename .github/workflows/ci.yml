@@ -41,6 +41,8 @@ jobs:
         run: pytest
       - name: Run ML dataset validation tests
         run: PYTHONPATH=.. pytest ../ml/tests
+      - name: Compile ML training scripts
+        run: python -m compileall -q ../ml
 
   frontend:
     runs-on: ubuntu-latest
