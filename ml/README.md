@@ -36,10 +36,10 @@ Remove `--commercial-use` only for a clearly non-commercial research run. The co
 ## Train the baseline
 
 ```bash
-python ml/train_classifier.py --manifest ml/data/clean_manifest.csv --dataset-root ml/data/raw --output ml/checkpoints/mobilenet_v3_small.pt --epochs 25
+python ml/train_classifier.py --manifest ml/data/clean_manifest.csv --dataset-root ml/data/raw --output ml/checkpoints/mobilenet_v3_small.pt --epochs 25 --commercial-use
 ```
 
-The baseline uses MobileNetV3-Small at 224 × 224 pixels. It saves the best checkpoint based on validation macro F1 and reports test accuracy and macro F1.
+The baseline uses MobileNetV3-Small at 224 × 224 pixels. Keep `--commercial-use` enabled for a model intended for a commercial product; it checks the licence status recorded in the cleaned manifest. It saves the best checkpoint based on validation macro F1 and reports test accuracy and macro F1.
 
 ## Evaluate and inspect a sample
 
