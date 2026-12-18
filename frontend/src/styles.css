@@ -35,7 +35,7 @@ h1, h2, h3 { font-family: Manrope, sans-serif; }
 .intro-points b { display: block; margin-top: 6px; color: #395b43; font-size: 12px; }
 .auth-card, .work-card { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 35px rgba(30, 58, 38, .035); }
 .auth-card { padding: 28px; }
-.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 4px; border-radius: 8px; background: #f3f6f1; }
+.auth-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 4px; border-radius: 8px; background: #f3f6f1; }
 .auth-tabs button { padding: 10px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; font-size: 12px; font-weight: 600; }
 .auth-tabs button.active { color: var(--green-dark); background: white; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
 .auth-card h2 { margin: 25px 0 5px; font-size: 22px; letter-spacing: -.5px; }
@@ -174,3 +174,6 @@ input:focus, select:focus { border-color: #6c9876; box-shadow: 0 0 0 3px rgba(80
   .booking-actions { justify-content: flex-start; }
   .marketplace-heading-actions { width: 100%; }
 }
+
+.owner-status-link { display: block; margin-top: 14px; }
+.auth-tabs button { padding-left: 6px; padding-right: 6px; font-size: 11px; }
