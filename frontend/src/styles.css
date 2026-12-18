@@ -198,3 +198,7 @@ input:focus, select:focus { border-color: #6c9876; box-shadow: 0 0 0 3px rgba(80
   .admin-details-grid { grid-template-columns: 1fr; }
   .admin-decision-row > label { width: 100%; }
 }
+
+.transport-booking-form { display: grid; gap: 11px; padding-top: 14px; }
+.transport-booking-form label { display: grid; gap: 7px; color: #3c5043; font-size: 11px; font-weight: 600; }
+.transport-booking-form .field-group-title { margin: 8px 0 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--green-dark); font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
