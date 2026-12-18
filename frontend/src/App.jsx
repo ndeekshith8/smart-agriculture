@@ -4,6 +4,7 @@ import AdminWorkspace from "./AdminWorkspace.jsx";
 import MarketAndProfit from "./MarketAndProfit.jsx";
 import WeatherWorkspace from "./WeatherWorkspace.jsx";
 import DiseaseReportWorkspace from "./DiseaseReportWorkspace.jsx";
+import ExpertWorkspace from "./ExpertWorkspace.jsx";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 const soilOptions = [
@@ -386,6 +387,10 @@ export default function App() {
         </section>
       </main>
     );
+  }
+
+  if (user.role === "expert") {
+    return <ExpertWorkspace user={user} request={authenticatedRequest} onLogout={handleLogout} />;
   }
 
   if (showDiseaseReports && user.role === "farmer") {
