@@ -135,7 +135,7 @@ export default function App() {
       const renewed = await apiRequest("/auth/refresh", {
         method: "POST", body: { refresh_token: refreshToken },
       });
-      saveSession(renew);
+      saveSession(renewed);
       return apiRequest(path, { ...options, token: renewed.access_token });
     }
   }
