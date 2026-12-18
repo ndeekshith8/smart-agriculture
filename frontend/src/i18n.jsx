@@ -100,6 +100,8 @@ const translations = {
       perennial: "Perennial",
       notSure: "Not sure",
     },
+    crops: { paddy: "Paddy", cotton: "Cotton", maize: "Maize", chilli: "Chilli", groundnut: "Groundnut", turmeric: "Turmeric", sugarcane: "Sugarcane", pulses: "Pulses", vegetables: "Vegetables", other: "Other" },
+    profile: { ownerType: "Owner type", individual: "Individual", business: "Business", cooperative: "Cooperative", businessName: "Business name", registrationReference: "Registration reference", specialization: "Specialization", qualification: "Qualification", institution: "Institution", registrationNumber: "Professional registration number", serviceArea: "Where do you provide services?", phoneNote: "Phone verification will be connected when the SMS provider is configured." },
   },
   te: {
     common: {
@@ -200,6 +202,8 @@ const translations = {
       perennial: "ఏడాది పొడవునా",
       notSure: "తెలియదు",
     },
+    crops: { paddy: "వరి", cotton: "పత్తి", maize: "మొక్కజొన్న", chilli: "మిరప", groundnut: "వేరుశెనగ", turmeric: "పసుపు", sugarcane: "చెరకు", pulses: "పప్పుధాన్యాలు", vegetables: "కూరగాయలు", other: "ఇతర" },
+    profile: { ownerType: "యజమాని రకం", individual: "వ్యక్తిగతం", business: "వ్యాపారం", cooperative: "సహకార సంఘం", businessName: "వ్యాపారం పేరు", registrationReference: "రిజిస్ట్రేషన్ వివరాలు", specialization: "ప్రత్యేకత", qualification: "విద్యార్హత", institution: "సంస్థ", registrationNumber: "వృత్తి నమోదు సంఖ్య", serviceArea: "మీరు ఏ ప్రాంతాల్లో సేవలు అందిస్తారు?", phoneNote: "SMS సేవను అనుసంధానించిన తర్వాత ఫోన్ ధృవీకరణ ప్రారంభమవుతుంది." },
   },
   hi: {
     common: {
@@ -300,6 +304,8 @@ const translations = {
       perennial: "साल भर",
       notSure: "पता नहीं",
     },
+    crops: { paddy: "धान", cotton: "कपास", maize: "मक्का", chilli: "मिर्च", groundnut: "मूँगफली", turmeric: "हल्दी", sugarcane: "गन्ना", pulses: "दालें", vegetables: "सब्ज़ियाँ", other: "अन्य" },
+    profile: { ownerType: "मालिक का प्रकार", individual: "व्यक्तिगत", business: "व्यवसाय", cooperative: "सहकारी समिति", businessName: "व्यवसाय का नाम", registrationReference: "पंजीकरण संदर्भ", specialization: "विशेषज्ञता", qualification: "योग्यता", institution: "संस्थान", registrationNumber: "व्यावसायिक पंजीकरण संख्या", serviceArea: "आप किन क्षेत्रों में सेवाएँ देते हैं?", phoneNote: "SMS सेवा जुड़ने के बाद फ़ोन सत्यापन शुरू होगा।" },
   },
 };
 
