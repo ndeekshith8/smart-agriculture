@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import decode_token
 from app.db import get_db
-from app.models import AuthSession, OwnerProfile, User
+from app.models import AgriculturalExpertProfile, AuthSession, OwnerProfile, User
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -29,6 +29,31 @@ def expire_owner_verification_if_needed(db: Session, user: User) -> bool:
     now = datetime.now(timezone.utc)
     profile.verification_status = "expired"
     profile.verification_note = "Owner verification period has ended."
+    user.account_status = "suspended"
+    db.execute(
+        update(AuthSession)
+        .where(AuthSession.user_id == user.id, AuthSession.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    db.commit()
+    return True
+
+
+def expire_expert_verification_if_needed(db: Session, user: User) -> bool:
+    if user.role != "expert":
+        return False
+    profile = db.get(AgriculturalExpertProfile, user.id)
+    if profile is None or profile.verification_status != "verified":
+        return False
+    expiry = profile.verification_expires_at
+    if expiry is not None and expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+    if expiry is not None and expiry > datetime.now(timezone.utc):
+        return False
+
+    now = datetime.now(timezone.utc)
+    profile.verification_status = "expired"
+    profile.verification_note = "Expert verification period has ended."
     user.account_status = "suspended"
     db.execute(
         update(AuthSession)
@@ -79,6 +104,12 @@ def get_current_user(
                 status_code=403,
                 detail="A verified owner account is required.",
             )
+    if user.role == "expert":
+        if expire_expert_verification_if_needed(db, user):
+            raise HTTPException(status_code=403, detail="Expert verification has expired. Contact support to renew it.")
+        profile = db.get(AgriculturalExpertProfile, user.id)
+        if profile is None or profile.verification_status != "verified":
+            raise HTTPException(status_code=403, detail="A verified agricultural expert account is required.")
     return user
 
 
