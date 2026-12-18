@@ -10,7 +10,7 @@ Administrators must verify original identity, qualification and professional reg
 
 When a farmer submits a crop issue report, they can optionally agree to share the photo, notes and crop location with a verified agricultural expert. The default is no consent.
 
-Only reports with explicit consent appear in the administrator's assignment queue. Administrators can assign a report to an expert whose verification is currently active. An expert can access only reports assigned to their own account. Other experts receive a not-found response for those report IDs and images.
+Only reports with explicit consent appear in the administrator's assignment queue. Farmers can enable consent later while a report is still unassigned, or withdraw consent at any time. Withdrawing consent closes an active review and immediately removes the expert's access to the report and image. Administrators can assign a report to an expert whose verification is currently active. An expert can access only reports assigned to their own account. Other experts receive a not-found response for those report IDs and images.
 
 ## Expert review
 
@@ -29,6 +29,7 @@ The current workflow is a basic consultation record, not a real-time chat. Guida
 - `GET /api/v1/admin/verified-experts` — experts with active verification.
 - `GET /api/v1/admin/disease-reports` — farmer-consented reports waiting for assignment.
 - `POST /api/v1/admin/disease-reports/{report_id}/assign` — assign a consented report to a verified expert.
+- `PATCH /api/v1/farmer/disease-reports/{report_id}/consent` — enable or withdraw expert sharing consent.
 - `GET /api/v1/expert/cases` — assigned cases for the authenticated verified expert.
 - `GET /api/v1/expert/cases/{report_id}/image` — private image for an assigned case.
 - `POST /api/v1/expert/cases/{report_id}/review` — save guidance and review outcome.
