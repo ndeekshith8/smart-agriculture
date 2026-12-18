@@ -22,12 +22,12 @@ def _user_response(user: User) -> UserResponse:
 
 def _issue_tokens(db: Session, user: User) -> TokenResponse:
     session_id = uuid4()
-    access_token, expires_in = create_access_token(user.id)
+    access_token, expires_in = create_access_token(user.id, session_id)
     refresh_token, expires_at = create_refresh_token(user.id, session_id)
     db.add(AuthSession(id=session_id, user_id=user.id, expires_at=expires_at))
     db.flush()
     return TokenResponse(access_token=access_token, refresh_token=refresh_token,
-                          expires_in=expires_in, user=_user_response(user))
+        expires_in=expires_in, user=_user_response(user))
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
@@ -43,7 +43,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         password_hash=hash_password(payload.password), role="farmer", account_status="active",
         is_phone_verified=False, is_email_verified=False)
     user.farmer_profile = FarmerProfile(preferred_language=payload.preferred_language,
-                                        consent_to_terms_at=datetime.now(timezone.utc))
+        consent_to_terms_at=datetime.now(timezone.utc))
     db.add(user)
     try:
         db.flush()
@@ -58,7 +58,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
     identifier = payload.identifier.strip()
     user = db.scalar(select(User).where(or_(User.email == identifier.lower(),
-                                            User.phone_number == identifier)))
+        User.phone_number == identifier)))
     if user is None or user.password_hash is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="The login details are incorrect.")
     if user.account_status != "active":
@@ -74,7 +74,7 @@ def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
         session_id, user_id = UUID(claims["jti"]), UUID(claims["sub"])
     except (jwt.InvalidTokenError, KeyError, ValueError):
         raise HTTPException(status_code=401, detail="Invalid or expired refresh token.")
-    auth_session = db.get(AuthSession, session_id)
+    auth_session = db.scalar(select(AuthSession).where(AuthSession.id == session_id).with_for_update())
     now = datetime.now(timezone.utc)
     if auth_session is None or auth_session.user_id != user_id or auth_session.revoked_at is not None:
         raise HTTPException(status_code=401, detail="Refresh session is no longer valid.")
