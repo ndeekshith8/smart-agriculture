@@ -69,3 +69,7 @@ class TokenResponse(BaseModel):
     token_type: Literal["bearer"] = "bearer"
     expires_in: int
     user: UserResponse
+
+
+class LanguagePreferenceUpdate(BaseModel):
+    preferred_language: Literal["te", "hi", "en"]
