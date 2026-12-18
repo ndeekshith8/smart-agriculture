@@ -2,34 +2,49 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
+
 from app.auth.router import router as auth_router
 from app.core.config import settings
 from app.db import check_database_connection
 from app.farms.router import router as farmer_router
+from app.marketplace.router import router as marketplace_router
 
-app = FastAPI(title=settings.app_name, version="0.3.0",
-    description="Backend services for the Smart Agriculture platform.")
+app = FastAPI(
+    title=settings.app_name,
+    version="0.4.0",
+    description="Backend services for the Smart Agriculture platform.",
+)
 
-app.add_middleware(CORSMiddleware, allow_origins=[settings.frontend_origin],
-    allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.frontend_origin],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+)
 
 app.include_router(auth_router, prefix=settings.api_v1_prefix)
 app.include_router(farmer_router, prefix=settings.api_v1_prefix)
+app.include_router(marketplace_router, prefix=settings.api_v1_prefix)
+
 
 @app.get("/", tags=["General"])
 def root():
     return {"message": "Smart Agriculture API is running."}
 
+
 @app.get("/health/live", tags=["Health"])
 def liveness():
     return {"status": "alive"}
+
 
 @app.get("/health/ready", tags=["Health"])
 def readiness():
     try:
         check_database_connection()
     except SQLAlchemyError:
-        return JSONResponse(status_code=503,
-            content={"status": "not_ready", "database": "unavailable"})
+        return JSONResponse(
+            status_code=503,
+            content={"status": "not_ready", "database": "unavailable"},
+        )
     return {"status": "ready", "database": "connected"}
