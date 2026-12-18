@@ -102,6 +102,54 @@ const translations = {
     },
     crops: { paddy: "Paddy", cotton: "Cotton", maize: "Maize", chilli: "Chilli", groundnut: "Groundnut", turmeric: "Turmeric", sugarcane: "Sugarcane", pulses: "Pulses", vegetables: "Vegetables", other: "Other" },
     profile: { ownerType: "Owner type", individual: "Individual", business: "Business", cooperative: "Cooperative", businessName: "Business name", registrationReference: "Registration reference", specialization: "Specialization", qualification: "Qualification", institution: "Institution", registrationNumber: "Professional registration number", serviceArea: "Where do you provide services?", phoneNote: "Phone verification will be connected when the SMS provider is configured." },
+    market: {
+      title: "Check prices. Plan your sale.", intro: "Compare reported market prices and estimate what may remain after selling costs.",
+      searchTitle: "Find crop prices", crop: "Crop", district: "District", state: "State", find: "Find prices",
+      minimum: "Minimum", modal: "Modal", maximum: "Maximum", recent: "Recent record", older: "Older record",
+      useModal: "Use modal price", noPrices: "No market records found", noPricesHelp: "Try a different crop or location.",
+      profitTitle: "Calculate expected profit", quantity: "Quantity (quintals)", sellingPrice: "Selling price per quintal",
+      transport: "Transport cost", loading: "Loading / unloading", mandi: "Mandi fees", weighing: "Weighing charges",
+      toll: "Toll charges", spoilage: "Spoilage / loss", otherCosts: "Other costs", calculate: "Calculate estimate",
+      gross: "Gross revenue", totalCosts: "Total costs", net: "Estimated net profit", breakeven: "Break-even price / quintal",
+      stale: "This record is more than seven days old. Check a current source before deciding where to sell.",
+      disclaimer: "Market prices are reported records, not guaranteed offers. Confirm the current price before transporting your crop."
+    },
+    weather: {
+      title: "Weather near your farm.", intro: "Check current conditions and the seven-day outlook for a location you select.",
+      location: "Choose a location", locationLabel: "Village, district or state", find: "Find location",
+      current: "Current conditions", sevenDays: "Next seven days", forecast: "Daily forecast",
+      feels: "Feels like", humidity: "Humidity", rain: "Rain now", wind: "Wind",
+      noMatch: "No matching Indian location was found. Check the village or district spelling.",
+      loading: "Loading forecast for the selected location...", updated: "Provider update time"
+    },
+    disease: {
+      title: "Report a crop problem.", intro: "Share a clear photo of the affected plant and choose the crop record it belongs to.",
+      uploadTitle: "Upload a crop photo", crop: "Which crop has the problem?", image: "Crop photo",
+      notes: "What did you notice?", submit: "Submit crop report", history: "Crop issue history",
+      noReports: "No crop issue reports yet", photoSaved: "Private photo saved", viewPhoto: "View photo",
+      share: "Share with expert", stopSharing: "Stop expert sharing",
+      consent: "I agree to share this photo, my notes and the crop location with a verified agricultural expert. This is optional.",
+      noDiagnosis: "Automated assessment is not configured. No diagnosis has been made.",
+      disclaimer: "This first version securely stores your photo and report. It does not identify diseases or recommend pesticides."
+    },
+    expert: {
+      title: "Assigned crop consultations.", intro: "Review only reports shared by farmers and assigned to your verified account.",
+      cases: "Your assigned reports", noCases: "No assigned reports yet", farmerNotes: "Farmer's observations",
+      viewPhoto: "View crop photo", guidance: "Guidance for the farmer", outcome: "Review outcome",
+      close: "Guidance provided — close report", followUp: "Needs follow-up", send: "Send guidance",
+      previous: "Your previous guidance", note: "Do not prescribe pesticide products or dosage through this screen."
+    },
+    marketplace: {
+      title: "Equipment marketplace", intro: "Find equipment and services listed by owners in your area.",
+      transport: "Transport services", back: "Back to marketplace", search: "Search", category: "Equipment type",
+      location: "Location", price: "Price", availability: "Availability", request: "Request booking"
+    },
+    admin: {
+      expertApps: "Pending expert applications", reports: "Crop reports awaiting expert assignment",
+      assign: "Assign report", chooseExpert: "Assign to verified expert", approve: "Approve expert",
+      reject: "Reject", credentialCheck: "I have checked the original qualification, identity and professional registration documents.",
+      reviewNote: "Review note", noExperts: "There are no currently verified experts available for assignment."
+    },
   },
   te: {
     common: {
@@ -204,6 +252,54 @@ const translations = {
     },
     crops: { paddy: "వరి", cotton: "పత్తి", maize: "మొక్కజొన్న", chilli: "మిరప", groundnut: "వేరుశెనగ", turmeric: "పసుపు", sugarcane: "చెరకు", pulses: "పప్పుధాన్యాలు", vegetables: "కూరగాయలు", other: "ఇతర" },
     profile: { ownerType: "యజమాని రకం", individual: "వ్యక్తిగతం", business: "వ్యాపారం", cooperative: "సహకార సంఘం", businessName: "వ్యాపారం పేరు", registrationReference: "రిజిస్ట్రేషన్ వివరాలు", specialization: "ప్రత్యేకత", qualification: "విద్యార్హత", institution: "సంస్థ", registrationNumber: "వృత్తి నమోదు సంఖ్య", serviceArea: "మీరు ఏ ప్రాంతాల్లో సేవలు అందిస్తారు?", phoneNote: "SMS సేవను అనుసంధానించిన తర్వాత ఫోన్ ధృవీకరణ ప్రారంభమవుతుంది." },
+    market: {
+      title: "ధరలు తెలుసుకోండి. అమ్మకాన్ని ప్రణాళిక చేయండి.", intro: "మార్కెట్ ధరలను పోల్చి, అమ్మకపు ఖర్చుల తర్వాత మిగిలే మొత్తాన్ని అంచనా వేయండి.",
+      searchTitle: "పంట ధరలను వెతకండి", crop: "పంట", district: "జిల్లా", state: "రాష్ట్రం", find: "ధరలు వెతకండి",
+      minimum: "కనిష్ఠ ధర", modal: "మోడల్ ధర", maximum: "గరిష్ఠ ధర", recent: "ఇటీవలి నమోదు", older: "పాత నమోదు",
+      useModal: "మోడల్ ధరను ఉపయోగించండి", noPrices: "మార్కెట్ ధరలు లభించలేదు", noPricesHelp: "మరో పంట లేదా ప్రాంతాన్ని ప్రయత్నించండి.",
+      profitTitle: "అంచనా లాభాన్ని లెక్కించండి", quantity: "పరిమాణం (క్వింటాళ్లు)", sellingPrice: "క్వింటాల్‌కు అమ్మకపు ధర",
+      transport: "రవాణా ఖర్చు", loading: "లోడింగ్ / అన్‌లోడింగ్", mandi: "మార్కెట్ ఫీజు", weighing: "తూకం ఖర్చు",
+      toll: "టోల్ ఖర్చు", spoilage: "నష్టం / పాడైన పంట", otherCosts: "ఇతర ఖర్చులు", calculate: "అంచనా లెక్కించండి",
+      gross: "మొత్తం ఆదాయం", totalCosts: "మొత్తం ఖర్చులు", net: "అంచనా నికర లాభం", breakeven: "క్వింటాల్‌కు కనీస ధర",
+      stale: "ఈ ధర నమోదు ఏడు రోజుల కంటే పాతది. అమ్మకం నిర్ణయానికి ముందు తాజా ధరను నిర్ధారించండి.",
+      disclaimer: "ఇవి నమోదు చేసిన ధరలు మాత్రమే; ఖచ్చితమైన ఆఫర్లు కావు. పంటను తరలించే ముందు ప్రస్తుత ధరను నిర్ధారించండి."
+    },
+    weather: {
+      title: "మీ పొలం దగ్గర వాతావరణం.", intro: "మీరు ఎంచుకున్న ప్రాంతానికి ప్రస్తుత పరిస్థితులు మరియు ఏడు రోజుల అంచనాను చూడండి.",
+      location: "ప్రాంతాన్ని ఎంచుకోండి", locationLabel: "గ్రామం, జిల్లా లేదా రాష్ట్రం", find: "ప్రాంతాన్ని వెతకండి",
+      current: "ప్రస్తుత పరిస్థితులు", sevenDays: "తదుపరి ఏడు రోజులు", forecast: "రోజువారీ అంచనా",
+      feels: "అనిపించే ఉష్ణోగ్రత", humidity: "తేమ", rain: "ప్రస్తుత వర్షం", wind: "గాలి",
+      noMatch: "భారతదేశంలో సరిపోలే ప్రాంతం దొరకలేదు. గ్రామం లేదా జిల్లా పేరును తనిఖీ చేయండి.",
+      loading: "ఎంచుకున్న ప్రాంతానికి వాతావరణం లోడ్ అవుతోంది...", updated: "సమాచారం నవీకరించిన సమయం"
+    },
+    disease: {
+      title: "పంట సమస్యను నివేదించండి.", intro: "ప్రభావిత మొక్క ఫోటోను జోడించి, అది ఏ పంటకు సంబంధించినదో ఎంచుకోండి.",
+      uploadTitle: "పంట ఫోటోను జోడించండి", crop: "ఏ పంటకు సమస్య ఉంది?", image: "పంట ఫోటో",
+      notes: "మీరు ఏమి గమనించారు?", submit: "పంట నివేదిక పంపండి", history: "పంట సమస్యల చరిత్ర",
+      noReports: "ఇంకా పంట సమస్య నివేదికలు లేవు", photoSaved: "ఫోటో ప్రైవేట్‌గా సేవ్ చేయబడింది", viewPhoto: "ఫోటో చూడండి",
+      share: "నిపుణుడితో పంచుకోండి", stopSharing: "నిపుణుడితో పంచుకోవడం ఆపండి",
+      consent: "ఈ ఫోటో, నా గమనికలు మరియు పొలం ప్రాంత వివరాలను ధృవీకరించిన వ్యవసాయ నిపుణుడితో పంచుకోవడానికి అంగీకరిస్తున్నాను. ఇది ఐచ్ఛికం.",
+      noDiagnosis: "ఆటోమేటిక్ వ్యాధి గుర్తింపు ఇంకా సిద్ధంగా లేదు. ఎలాంటి నిర్ధారణ చేయలేదు.",
+      disclaimer: "ఈ దశలో ఫోటో మరియు నివేదికను సురక్షితంగా నిల్వ చేస్తాం. వ్యాధిని గుర్తించడం లేదా పురుగుమందులు సూచించడం జరగదు."
+    },
+    expert: {
+      title: "మీకు కేటాయించిన పంట సంప్రదింపులు.", intro: "రైతు పంచుకున్న మరియు మీ ధృవీకరించిన ఖాతాకు కేటాయించిన నివేదికలను మాత్రమే చూడండి.",
+      cases: "మీకు కేటాయించిన నివేదికలు", noCases: "ఇంకా నివేదికలు కేటాయించబడలేదు", farmerNotes: "రైతు గమనికలు",
+      viewPhoto: "పంట ఫోటో చూడండి", guidance: "రైతుకు సూచనలు", outcome: "సమీక్ష ఫలితం",
+      close: "సూచనలు ఇచ్చాం — నివేదిక ముగించండి", followUp: "మరింత పరిశీలన అవసరం", send: "సూచనలు పంపండి",
+      previous: "మీ గత సూచనలు", note: "ఈ పేజీలో పురుగుమందుల ఉత్పత్తులు లేదా మోతాదులను సూచించవద్దు."
+    },
+    marketplace: {
+      title: "వ్యవసాయ పరికరాల మార్కెట్", intro: "మీ ప్రాంతంలోని యజమానులు జాబితా చేసిన పరికరాలు మరియు సేవలను వెతకండి.",
+      transport: "రవాణా సేవలు", back: "మార్కెట్‌కు తిరిగి", search: "వెతకండి", category: "పరికరాల రకం",
+      location: "ప్రాంతం", price: "ధర", availability: "అందుబాటు", request: "బుకింగ్ కోరండి"
+    },
+    admin: {
+      expertApps: "పరిశీలనలో ఉన్న నిపుణుల దరఖాస్తులు", reports: "నిపుణుడి కేటాయింపు కోసం పంట నివేదికలు",
+      assign: "నివేదిక కేటాయించండి", chooseExpert: "ధృవీకరించిన నిపుణుడిని ఎంచుకోండి", approve: "నిపుణుడిని ఆమోదించండి",
+      reject: "తిరస్కరించండి", credentialCheck: "అసలు విద్యార్హత, గుర్తింపు మరియు వృత్తి నమోదు పత్రాలను పరిశీలించాను.",
+      reviewNote: "సమీక్ష గమనిక", noExperts: "ప్రస్తుతం కేటాయించడానికి ధృవీకరించిన నిపుణులు లేరు."
+    },
   },
   hi: {
     common: {
@@ -306,6 +402,54 @@ const translations = {
     },
     crops: { paddy: "धान", cotton: "कपास", maize: "मक्का", chilli: "मिर्च", groundnut: "मूँगफली", turmeric: "हल्दी", sugarcane: "गन्ना", pulses: "दालें", vegetables: "सब्ज़ियाँ", other: "अन्य" },
     profile: { ownerType: "मालिक का प्रकार", individual: "व्यक्तिगत", business: "व्यवसाय", cooperative: "सहकारी समिति", businessName: "व्यवसाय का नाम", registrationReference: "पंजीकरण संदर्भ", specialization: "विशेषज्ञता", qualification: "योग्यता", institution: "संस्थान", registrationNumber: "व्यावसायिक पंजीकरण संख्या", serviceArea: "आप किन क्षेत्रों में सेवाएँ देते हैं?", phoneNote: "SMS सेवा जुड़ने के बाद फ़ोन सत्यापन शुरू होगा।" },
+    market: {
+      title: "भाव देखें। बिक्री की योजना बनाएँ।", intro: "बाज़ार के दर्ज भावों की तुलना करें और बिक्री खर्च के बाद बची राशि का अनुमान लगाएँ।",
+      searchTitle: "फसल के भाव खोजें", crop: "फसल", district: "ज़िला", state: "राज्य", find: "भाव खोजें",
+      minimum: "न्यूनतम", modal: "मॉडल भाव", maximum: "अधिकतम", recent: "हाल का रिकॉर्ड", older: "पुराना रिकॉर्ड",
+      useModal: "मॉडल भाव इस्तेमाल करें", noPrices: "बाज़ार का रिकॉर्ड नहीं मिला", noPricesHelp: "दूसरी फसल या स्थान आज़माएँ।",
+      profitTitle: "अनुमानित लाभ की गणना करें", quantity: "मात्रा (क्विंटल)", sellingPrice: "प्रति क्विंटल बिक्री मूल्य",
+      transport: "परिवहन खर्च", loading: "लोडिंग / अनलोडिंग", mandi: "मंडी शुल्क", weighing: "तौल खर्च",
+      toll: "टोल खर्च", spoilage: "खराबी / नुकसान", otherCosts: "अन्य खर्च", calculate: "अनुमान निकालें",
+      gross: "कुल बिक्री राशि", totalCosts: "कुल खर्च", net: "अनुमानित शुद्ध लाभ", breakeven: "प्रति क्विंटल लागत मूल्य",
+      stale: "यह रिकॉर्ड सात दिन से पुराना है। बिक्री का निर्णय लेने से पहले ताज़ा भाव जाँचें।",
+      disclaimer: "ये दर्ज किए गए भाव हैं, पक्के ऑफर नहीं। फसल ले जाने से पहले मौजूदा भाव की पुष्टि करें।"
+    },
+    weather: {
+      title: "आपके खेत के पास का मौसम।", intro: "चुने हुए स्थान के लिए मौजूदा मौसम और अगले सात दिनों का अनुमान देखें।",
+      location: "स्थान चुनें", locationLabel: "गाँव, ज़िला या राज्य", find: "स्थान खोजें",
+      current: "अभी का मौसम", sevenDays: "अगले सात दिन", forecast: "दैनिक अनुमान",
+      feels: "महसूस होने वाला तापमान", humidity: "नमी", rain: "अभी बारिश", wind: "हवा",
+      noMatch: "भारत में यह स्थान नहीं मिला। गाँव या ज़िले की वर्तनी जाँचें।",
+      loading: "चुने हुए स्थान का मौसम लोड हो रहा है...", updated: "मौसम अपडेट का समय"
+    },
+    disease: {
+      title: "फसल की समस्या दर्ज करें।", intro: "प्रभावित पौधे की साफ़ तस्वीर जोड़ें और उससे जुड़ी फसल चुनें।",
+      uploadTitle: "फसल की तस्वीर जोड़ें", crop: "किस फसल में समस्या है?", image: "फसल की तस्वीर",
+      notes: "आपने क्या देखा?", submit: "फसल रिपोर्ट भेजें", history: "फसल समस्या का इतिहास",
+      noReports: "अभी कोई फसल समस्या रिपोर्ट नहीं है", photoSaved: "तस्वीर निजी रूप से सहेजी गई", viewPhoto: "तस्वीर देखें",
+      share: "विशेषज्ञ से साझा करें", stopSharing: "विशेषज्ञ के साथ साझा करना रोकें",
+      consent: "मैं यह तस्वीर, अपनी टिप्पणी और खेत का स्थान सत्यापित कृषि विशेषज्ञ से साझा करने के लिए सहमत हूँ। यह वैकल्पिक है।",
+      noDiagnosis: "स्वचालित रोग पहचान अभी उपलब्ध नहीं है। कोई निदान नहीं किया गया है।",
+      disclaimer: "इस चरण में तस्वीर और रिपोर्ट सुरक्षित रखी जाती है। बीमारी की पहचान या कीटनाशक की सलाह नहीं दी जाती।"
+    },
+    expert: {
+      title: "आपको सौंपे गए फसल परामर्श।", intro: "केवल वही रिपोर्ट देखें जिन्हें किसान ने साझा किया है और आपके सत्यापित खाते को सौंपा गया है।",
+      cases: "आपको सौंपी गई रिपोर्ट", noCases: "अभी कोई रिपोर्ट नहीं सौंपी गई", farmerNotes: "किसान की जानकारी",
+      viewPhoto: "फसल की तस्वीर देखें", guidance: "किसान के लिए सुझाव", outcome: "समीक्षा का परिणाम",
+      close: "सुझाव दिया — रिपोर्ट बंद करें", followUp: "आगे जाँच आवश्यक", send: "सुझाव भेजें",
+      previous: "आपके पिछले सुझाव", note: "इस स्क्रीन पर कीटनाशक उत्पाद या उनकी मात्रा न लिखें।"
+    },
+    marketplace: {
+      title: "कृषि उपकरण बाज़ार", intro: "अपने क्षेत्र में मालिकों द्वारा सूचीबद्ध उपकरण और सेवाएँ खोजें।",
+      transport: "परिवहन सेवाएँ", back: "बाज़ार पर वापस", search: "खोजें", category: "उपकरण का प्रकार",
+      location: "स्थान", price: "कीमत", availability: "उपलब्धता", request: "बुकिंग का अनुरोध करें"
+    },
+    admin: {
+      expertApps: "समीक्षा के लिए विशेषज्ञ आवेदन", reports: "विशेषज्ञ को सौंपने के लिए फसल रिपोर्ट",
+      assign: "रिपोर्ट सौंपें", chooseExpert: "सत्यापित विशेषज्ञ चुनें", approve: "विशेषज्ञ को स्वीकृत करें",
+      reject: "अस्वीकार करें", credentialCheck: "मैंने मूल योग्यता, पहचान और पेशेवर पंजीकरण दस्तावेज़ जाँच लिए हैं।",
+      reviewNote: "समीक्षा टिप्पणी", noExperts: "अभी कोई सत्यापित विशेषज्ञ उपलब्ध नहीं है।"
+    },
   },
 };
 
