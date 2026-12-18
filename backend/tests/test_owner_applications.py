@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta, timezone
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -199,7 +200,7 @@ def test_expired_owner_verification_revokes_existing_sessions(client):
     refresh_token = owner_login.json()["refresh_token"]
 
     with Session(app.state.test_engine) as session:
-        profile = session.get(OwnerProfile, owner_id)
+        profile = session.get(OwnerProfile, UUID(owner_id))
         profile.verification_expires_at = datetime.now(timezone.utc) - timedelta(days=1)
         session.commit()
 
@@ -215,6 +216,6 @@ def test_expired_owner_verification_revokes_existing_sessions(client):
 
     with Session(app.state.test_engine) as session:
         profile = session.get(OwnerProfile, owner_id)
-        owner = session.get(User, owner_id)
+        owner = session.get(User, UUID(owner_id))
         assert profile.verification_status == "expired"
         assert owner.account_status == "suspended"
