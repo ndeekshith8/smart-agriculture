@@ -22,7 +22,7 @@ class RegisterRequest(BaseModel):
     @classmethod
     def validate_phone(cls, value: str | None) -> str | None:
         if value is not None:
-            value = value.strip()
+            value = re.sub(r"[\\s()-]", "", value)
             if not re.fullmatch(r"\+?[1-9]\d{7,14}", value):
                 raise ValueError("Enter a valid phone number with country code.")
         return value
@@ -38,6 +38,14 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     identifier: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=128)
+
+    @field_validator("identifier")
+    @classmethod
+    def normalize_identifier(cls, value: str) -> str:
+        value = value.strip()
+        if "@" not in value:
+            value = re.sub(r"[\\s()-]", "", value)
+        return value
 
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=20)
