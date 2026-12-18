@@ -29,6 +29,10 @@ OUTPUT_COLUMNS = [
     "group_id",
     "split",
     "sha256",
+    "license_id",
+    "commercial_use_status",
+    "source_url",
+    "attribution",
 ]
 
 
@@ -145,6 +149,10 @@ def validate_manifest(
             **values,
             "class_label": f"{values['crop']}::{values['condition']}",
             "sha256": file_hash,
+            "license_id": source.get("license_id", ""),
+            "commercial_use_status": commercial_status,
+            "source_url": source.get("source_url", ""),
+            "attribution": source.get("attribution", ""),
         })
 
     splits = {row["split"] for row in cleaned}
