@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -106,11 +107,15 @@ def create_listing(client, owner_token, **overrides):
     return response.json()
 
 
-def request_booking(client, farmer_token, listing_id, start, end):
+def request_booking(client, farmer_token, listing_id, start, end, key=None):
+    key = key or str(uuid4())
     return client.post(
         f"/api/v1/marketplace/listings/{listing_id}/bookings",
         json={"start_date": start.isoformat(), "end_date": end.isoformat()},
-        headers={"Authorization": f"Bearer {farmer_token}"},
+        headers={
+            "Authorization": f"Bearer {farmer_token}",
+            "Idempotency-Key": key,
+        },
     )
 
 
@@ -165,6 +170,20 @@ def test_listing_and_booking_lifecycle(client):
     )
     assert completed.status_code == 200
     assert completed.json()["status"] == "completed"
+
+
+def test_repeated_booking_request_with_same_key_is_idempotent(client):
+    owner_token = register_owner(client)
+    farmer_token = register_farmer(client, "Ravi Kumar", "+919876543210", "ravi@example.com")
+    listing = create_listing(client, owner_token)
+    start = date.today() + timedelta(days=3)
+    key = str(uuid4())
+
+    first = request_booking(client, farmer_token, listing["id"], start, start, key)
+    retry = request_booking(client, farmer_token, listing["id"], start, start, key)
+    assert first.status_code == 201
+    assert retry.status_code == 201
+    assert first.json()["id"] == retry.json()["id"]
 
 
 def test_overlapping_accepted_booking_is_rejected(client):
@@ -240,7 +259,9 @@ def test_invalid_listing_price_and_booking_dates_are_rejected(client):
 
     listing = create_listing(client, owner_token)
     start = date.today() + timedelta(days=2)
-    invalid_booking = request_booking(client, farmer_token, listing["id"], start + timedelta(days=1), start)
+    invalid_booking = request_booking(
+        client, farmer_token, listing["id"], start + timedelta(days=1), start
+    )
     assert invalid_booking.status_code == 422
 
 
