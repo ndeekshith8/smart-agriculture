@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { LanguageSwitcher, useLanguage } from "./i18n.jsx";
 
 function weatherDescription(code, t) {
   if (code === 0) return t("weatherCodes.clear");
@@ -51,7 +52,7 @@ export default function WeatherWorkspace({ user, request, initialPlot, onBack })
     try {
       const result = await request(`/weather/locations?name=${encodeURIComponent(query.trim())}`);
       setLocations(result.results);
-      if (!result.results.length) setError("t("weather.noMatch")");
+      if (!result.results.length) setError(t("weather.noMatch"));
     } catch (err) {
       setError(err.message || "Could not search for this location.");
     } finally {
@@ -99,7 +100,7 @@ export default function WeatherWorkspace({ user, request, initialPlot, onBack })
       <section className="work-card weather-search-panel">
         <div><p className="eyebrow">{t("farm.location")}</p><h2>{t("weather.location")}</h2></div>
         <form className="weather-search-form" onSubmit={searchLocations}>
-          <label>{t("weather.locationLabel")}<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Enter village or district" required minLength={2} maxLength={100} /></label>
+          <label>{t("weather.locationLabel")}<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("weather.locationLabel")} required minLength={2} maxLength={100} /></label>
           <button className="primary-button" disabled={loadingLocations || query.trim().length < 2}>{loadingLocations ? t("common.loading") : t("weather.find")}</button>
         </form>
         {locations.length > 0 && <div className="weather-location-results">
