@@ -26,7 +26,7 @@ def client(monkeypatch):
     engine.dispose()
 
 def payload(**overrides):
-    data = {"full_name":"Ravi Kumar","phone_number":"+919876543210",
+    data = {"full_name":"Ravi Kumar","phone_number":"+91 9876543210",
         "email":"ravi@example.com","password":"A-strong-password-123",
         "preferred_language":"te","accept_terms":True}
     data.update(overrides)
