@@ -24,17 +24,17 @@ def verify_password(password: str, password_hash: str) -> bool:
     except (ValueError, TypeError):
         return False
 
-def create_access_token(user_id: UUID) -> tuple[str, int]:
+def create_access_token(user_id: UUID, session_id: UUID) -> tuple[str, int]:
     lifetime = settings.access_token_minutes * 60
     now = datetime.now(timezone.utc)
-    payload = {"sub": str(user_id), "type": "access", "iat": now,
-               "exp": now + timedelta(seconds=lifetime), "jti": str(uuid4())}
+    payload = {"sub": str(user_id), "sid": str(session_id), "type": "access",
+        "iat": now, "exp": now + timedelta(seconds=lifetime), "jti": str(uuid4())}
     return jwt.encode(payload, _secret_key(), algorithm=ALGORITHM), lifetime
 
 def create_refresh_token(user_id: UUID, session_id: UUID) -> tuple[str, datetime]:
     expires_at = datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_days)
     payload = {"sub": str(user_id), "type": "refresh", "iat": datetime.now(timezone.utc),
-               "exp": expires_at, "jti": str(session_id)}
+        "exp": expires_at, "jti": str(session_id)}
     return jwt.encode(payload, _secret_key(), algorithm=ALGORITHM), expires_at
 
 def decode_token(token: str, expected_type: str) -> dict:
@@ -43,4 +43,6 @@ def decode_token(token: str, expected_type: str) -> dict:
         raise jwt.InvalidTokenError("Unexpected token type.")
     UUID(payload["sub"])
     UUID(payload["jti"])
+    if expected_type == "access":
+        UUID(payload["sid"])
     return payload
