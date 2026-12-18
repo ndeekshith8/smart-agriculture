@@ -348,3 +348,16 @@ input:focus, select:focus { border-color: #6c9876; box-shadow: 0 0 0 3px rgba(80
   .app-header .user-menu { flex-wrap: wrap; }
   .language-switcher { order: -1; }
 }
+
+.voice-command-card { display: grid; gap: 13px; margin: 12px 0 22px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 13px; background: #fff; box-shadow: 0 5px 18px rgba(37, 61, 43, .035); }
+.voice-command-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.voice-command-heading h2 { margin: 0; color: #304637; font-size: 14px; font-weight: 650; }
+.voice-command-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #edf4ea; color: var(--green-dark); font-size: 20px; }
+.voice-command-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+.voice-command-controls .primary-button, .voice-command-controls .secondary-button { min-width: 82px; }
+.voice-command-message { margin: 0; color: var(--green-dark); font-size: 10px; line-height: 1.5; }
+.voice-command-privacy { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
+@media (max-width: 600px) {
+  .voice-command-controls { grid-template-columns: 1fr 1fr; }
+  .voice-command-controls input { grid-column: 1 / -1; }
+}
