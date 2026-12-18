@@ -1,104 +1,368 @@
-const modules = [
-  {
-    number: "01",
-    title: "Crop planning",
-    description: "Record soil, water source and farm location before choosing a crop.",
-  },
-  {
-    number: "02",
-    title: "Crop support",
-    description: "Keep crop activities and field observations together through the season.",
-  },
-  {
-    number: "03",
-    title: "Equipment rentals",
-    description: "Find nearby agricultural equipment and send a booking request.",
-  },
-  {
-    number: "04",
-    title: "Transport",
-    description: "Request a suitable vehicle for moving inputs and harvested produce.",
-  },
-  {
-    number: "05",
-    title: "Market information",
-    description: "Compare available market prices and estimate transport costs.",
-  },
-  {
-    number: "06",
-    title: "Expert guidance",
-    description: "Connect with agricultural experts when a field issue needs review.",
-  },
+import { useEffect, useState } from "react";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
+const soilOptions = [
+  ["red", "Red soil"], ["black", "Black soil"], ["sandy", "Sandy soil"],
+  ["red_sandy", "Red and sandy"], ["clay", "Clay soil"], ["other", "Other"],
 ];
+const waterOptions = [
+  ["borewell", "Borewell"], ["canal", "Canal"], ["rainwater", "Rainwater"],
+  ["river", "River"], ["lake_pond", "Lake or pond"], ["other", "Other"],
+];
+const cropOptions = ["Paddy", "Cotton", "Maize", "Chilli", "Groundnut", "Turmeric",
+  "Sugarcane", "Pulses", "Vegetables", "Other"];
+const seasonOptions = [["kharif", "Kharif"], ["rabi", "Rabi"], ["zaid", "Zaid"],
+  ["perennial", "Perennial"], ["other", "Not sure"]];
+
+async function apiRequest(path, { method = "GET", body, token } = {}) {
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(`${API_BASE}${path}`, {
+    method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (response.status === 204) return null;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = Array.isArray(data.detail)
+      ? data.detail.map((item) => item.msg).join(" ")
+      : data.detail || "Something went wrong. Please try again.";
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+function today() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
 
 export default function App() {
+  const [authMode, setAuthMode] = useState("register");
+  const [accessToken, setAccessToken] = useState("");
+  const [refreshToken, setRefreshToken] = useState("");
+  const [user, setUser] = useState(null);
+  const [plots, setPlots] = useState([]);
+  const [activePlot, setActivePlot] = useState(null);
+  const [cropCycles, setCropCycles] = useState([]);
+  const [showPlotForm, setShowPlotForm] = useState(false);
+  const [showCropForm, setShowCropForm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  function saveSession(session) {
+    setAccessToken(session.access_token);
+    setRefreshToken(session.refresh_token);
+    sessionStorage.setItem("sa_access_token", session.access_token);
+    sessionStorage.setItem("sa_refresh_token", session.refresh_token);
+    setUser(session.user);
+  }
+
+  function clearSession() {
+    setAccessToken("");
+    setRefreshToken("");
+    setUser(null);
+    setPlots([]);
+    setActivePlot(null);
+    setCropCycles([]);
+    sessionStorage.removeItem("sa_access_token");
+    sessionStorage.removeItem("sa_refresh_token");
+  }
+
+  async function loadWorkspace(token) {
+    const savedPlots = await apiRequest("/farmer/plots", { token });
+    setPlots(savedPlots);
+    if (savedPlots.length) {
+      const selected = savedPlots[0];
+      setActivePlot(selected);
+      const cycles = await apiRequest(`/farmer/plots/${selected.id}/crop-cycles`, { token });
+      setCropCycles(cycles);
+      setShowPlotForm(false);
+    } else {
+      setActivePlot(null);
+      setCropCycles([]);
+      setShowPlotForm(true);
+    }
+  }
+
+  useEffect(() => {
+    let mounted = true;
+    async function restoreSession() {
+      const savedAccess = sessionStorage.getItem("sa_access_token");
+      const savedRefresh = sessionStorage.getItem("sa_refresh_token");
+      if (!savedAccess || !savedRefresh) return;
+      try {
+        let token = savedAccess;
+        let profile;
+        try {
+          profile = await apiRequest("/auth/me", { token });
+        } catch (err) {
+          if (err.status !== 401) throw err;
+          const renewed = await apiRequest("/auth/refresh", {
+            method: "POST", body: { refresh_token: savedRefresh },
+          });
+          token = renewed.access_token;
+          sessionStorage.setItem("sa_access_token", renewed.access_token);
+          sessionStorage.setItem("sa_refresh_token", renewed.refresh_token);
+          if (mounted) {
+            setAccessToken(renewed.access_token);
+            setRefreshToken(renewed.refresh_token);
+          }
+          profile = renewed.user;
+        }
+        if (mounted) {
+          setUser(profile);
+          setAccessToken(token);
+          setRefreshToken(sessionStorage.getItem("sa_refresh_token") || "");
+          await loadWorkspace(token);
+        }
+      } catch {
+        if (mounted) clearSession();
+      }
+    }
+    restoreSession();
+    return () => { mounted = false; };
+  }, []);
+
+  async function authenticatedRequest(path, options = {}) {
+    try {
+      return await apiRequest(path, { ...options, token: accessToken });
+    } catch (err) {
+      if (err.status !== 401 || !refreshToken || path === "/auth/refresh") throw err;
+      const renewed = await apiRequest("/auth/refresh", {
+        method: "POST", body: { refresh_token: refreshToken },
+      });
+      saveSession(renew);
+      return apiRequest(path, { ...options, token: renewed.access_token });
+    }
+  }
+
+  async function handleAuth(event) {
+    event.preventDefault();
+    setBusy(true); setError(""); setNotice("");
+    const form = new FormData(event.currentTarget);
+    const body = authMode === "register"
+      ? {
+          full_name: form.get("full_name"),
+          phone_number: form.get("phone_number"),
+          email: form.get("email") || null,
+          password: form.get("password"),
+          preferred_language: form.get("preferred_language"),
+          accept_terms: form.get("accept_terms") === "on",
+        }
+      : { identifier: form.get("identifier"), password: form.get("password") };
+    try {
+      const session = await apiRequest(authMode === "register" ? "/auth/register" : "/auth/login",
+        { method: "POST", body });
+      saveSession(session);
+      await loadWorkspace(session.access_token);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handlePlotSubmit(event) {
+    event.preventDefault();
+    setBusy(true); setError(""); setNotice("");
+    const form = new FormData(event.currentTarget);
+    const body = {
+      soil_type: form.get("soil_type"),
+      water_source: form.get("water_source"),
+      village: form.get("village"),
+      mandal: form.get("mandal"),
+      district: form.get("district"),
+      state: form.get("state"),
+    };
+    try {
+      const plot = await authenticatedRequest("/farmer/plots", { method: "POST", body });
+      setPlots((current) => [plot, ...current]);
+      setActivePlot(plot);
+      setCropCycles([]);
+      setShowPlotForm(false);
+      setShowCropForm(true);
+      setNotice("Farm details saved. Choose the crop you want to grow.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCropSubmit(event) {
+    event.preventDefault();
+    if (!activePlot) return;
+    setBusy(true); setError(""); setNotice("");
+    const form = new FormData(event.currentTarget);
+    const body = {
+      crop_name: form.get("crop_name"),
+      variety: form.get("variety") || null,
+      season: form.get("season"),
+      cultivation_date: form.get("cultivation_date"),
+      expected_harvest_date: form.get("expected_harvest_date") || null,
+    };
+    try {
+      const cycle = await authenticatedRequest(
+        `/farmer/plots/${activePlot.id}/crop-cycles`, { method: "POST", body });
+      setCropCycles((current) => [cycle, ...current]);
+      setShowCropForm(false);
+      setNotice("Crop added. Your crop progress is now recorded.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function choosePlot(plot) {
+    setActivePlot(plot);
+    setShowCropForm(false);
+    setShowPlotForm(false);
+    setError("");
+    try {
+      const cycles = await authenticatedRequest(`/farmer/plots/${plot.id}/crop-cycles`);
+      setCropCycles(cycles);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleLogout() {
+    try {
+      if (refreshToken) {
+        await apiRequest("/auth/logout", {
+          method: "POST", body: { refresh_token: refreshToken }, token: accessToken,
+        });
+      }
+    } catch {
+      // Local session is cleared even if the network is unavailable.
+    }
+    clearSession();
+  }
+
+  if (!user) {
+    return (
+      <main className="auth-shell">
+        <header className="app-header">
+          <a className="brand" href="/"><span className="brand-icon">SA</span> Smart Agriculture</a>
+          <span className="header-note">Simple tools for everyday farm work</span>
+        </header>
+        <section className="auth-layout">
+          <div className="auth-intro">
+            <p className="eyebrow">Welcome to your farm workspace</p>
+            <h1>Plan your crop, one step at a time.</h1>
+            <p>Save your farm details first. Then choose a crop and keep its progress in one place.</p>
+            <div className="intro-points">
+              <span>01 <b>Farm details</b></span>
+              <span>02 <b>Choose a crop</b></span>
+              <span>03 <b>Track progress</b></span>
+            </div>
+          </div>
+          <section className="auth-card">
+            <div className="auth-tabs">
+              <button className={authMode === "register" ? "active" : ""} onClick={() => {setAuthMode("register");setError("");}}>Create account</button>
+              <button className={authMode === "login" ? "active" : ""} onClick={() => {setAuthMode("login");setError("");}}>Sign in</button>
+            </div>
+            <h2>{authMode === "register" ? "Create your farmer account" : "Welcome back"}</h2>
+            <p className="form-help">{authMode === "register" ? "Enter your details to get started." : "Sign in to open your farm workspace."}</p>
+            <form onSubmit={handleAuth} className="form-stack">
+              {authMode === "register" ? (
+                <>
+                  <label>Full name<input name="full_name" autoComplete="name" minLength="2" maxLength="120" required /></label>
+                  <label>Mobile number<input name="phone_number" type="tel" placeholder="+91 9876543210" autoComplete="tel" required /></label>
+                  <label>Email address <span className="optional">(optional)</span><input name="email" type="email" autoComplete="email" /></label>
+                  <label>Preferred language<select name="preferred_language" defaultValue="te"><option value="te">తెలుగు (Telugu)</option><option value="hi">हिन्दी (Hindi)</option><option value="en">English</option></select></label>
+                </>
+              ) : (
+                <label>Mobile number or email<input name="identifier" autoComplete="username" required /></label>
+              )}
+              <label>Password<input name="password" type="password" minLength={authMode === "register" ? 10 : 1} autoComplete={authMode === "register" ? "new-password" : "current-password"} required /></label>
+              {authMode === "register" && <label className="terms-row"><input type="checkbox" name="accept_terms" required /> <span>I agree to the terms and privacy notice.</span></label>}
+              {error && <p className="message error">{error}</p>}
+              <button className="primary-button" type="submit" disabled={busy}>{busy ? "Please wait..." : authMode === "register" ? "Create account" : "Sign in"}</button>
+            </form>
+            <p className="small-note">Phone verification will be connected when the SMS provider is configured.</p>
+          </section>
+        </section>
+      </main>
+    );
+  }
+
   return (
-    <main className="page-shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="Smart Agriculture home">
-          <span className="brand-mark">SA</span>
-          <span>Smart Agriculture</span>
-        </a>
-        <span className="topbar-note">Built around farmers' needs</span>
+    <main className="workspace-shell">
+      <header className="app-header">
+        <a className="brand" href="/"><span className="brand-icon">SA</span> Smart Agriculture</a>
+        <div className="user-menu"><span>{user.full_name}</span><button className="text-button" onClick={handleLogout}>Sign out</button></div>
       </header>
-
-      <section className="hero">
-        <div className="hero-copy">
-          <p className="eyebrow">A practical companion for farming</p>
-          <h1>Bring your farming work into one place.</h1>
-          <p className="hero-description">
-            Plan a crop, keep track of field activities, find equipment and
-            transport, and make better use of market information.
-          </p>
-          <div className="hero-actions">
-            <a className="primary-link" href="#services">Explore the platform</a>
-            <span className="availability">Web application · Development in progress</span>
-          </div>
-        </div>
-        <div className="hero-panel" aria-label="Platform focus">
-          <div className="panel-topline">
-            <span>FARM WORKSPACE</span>
-            <span className="status-dot">● In development</span>
-          </div>
-          <div className="field-illustration" aria-hidden="true">
-            <div className="field-sun" />
-            <div className="field-row row-one" />
-            <div className="field-row row-two" />
-            <div className="field-row row-three" />
-            <div className="field-stem stem-one" />
-            <div className="field-stem stem-two" />
-            <div className="field-stem stem-three" />
-          </div>
-          <div className="panel-caption">
-            <span>One connected workspace</span>
-            <strong>From crop planning to selling</strong>
-          </div>
-        </div>
+      <section className="workspace-heading">
+        <div><p className="eyebrow">Farmer workspace</p><h1>Your farm, your progress.</h1><p>Start with your field details. You can add more farms whenever you need.</p></div>
+        {!showPlotForm && <button className="secondary-button" onClick={() => {setShowPlotForm(true);setShowCropForm(false);setError("");}}>+ Add another farm</button>}
       </section>
+      {notice && <p className="message success">{notice}</p>}
+      {error && <p className="message error">{error}</p>}
 
-      <section className="services-section" id="services">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">What the platform will cover</p>
-            <h2>Support across the farming season</h2>
-          </div>
-          <p>Start with the essentials and add more tools as the project grows.</p>
+      {showPlotForm ? (
+        <section className="work-card form-card">
+          <div className="step-heading"><span className="step-number">1</span><div><h2>Tell us about your farm</h2><p>We only need these details to get started.</p></div></div>
+          <form className="farm-form" onSubmit={handlePlotSubmit}>
+            <label>What type of soil do you have?
+              <select name="soil_type" defaultValue="" required><option value="" disabled>Select soil type</option>{soilOptions.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
+            </label>
+            <label>What is your water source?
+              <select name="water_source" defaultValue="" required><option value="" disabled>Select water source</option>{waterOptions.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
+            </label>
+            <div className="location-fields"><p className="field-group-title">Where is your farm located?</p>
+              <label>Village<input name="village" autoComplete="address-level4" required /></label>
+              <label>Mandal / Taluk<input name="mandal" autoComplete="address-level3" required /></label>
+              <label>District<input name="district" autoComplete="address-level2" required /></label>
+              <label>State<input name="state" autoComplete="address-level1" required /></label>
+            </div>
+            <div className="form-actions"><button className="primary-button" disabled={busy}>{busy ? "Saving..." : "Save farm details"}</button></div>
+          </form>
+        </section>
+      ) : (
+        <div className="workspace-grid">
+          <aside className="work-card farm-list-card">
+            <div className="card-heading"><div><p className="eyebrow">Your farms</p><h2>Farm locations</h2></div><span className="count-pill">{plots.length}</span></div>
+            {plots.map((plot) => <button key={plot.id} className={activePlot?.id === plot.id ? "farm-list-item selected" : "farm-list-item"} onClick={() => choosePlot(plot)}>
+              <strong>{plot.village}</strong><span>{plot.mandal}, {plot.district}</span><small>{plot.soil_type.replace("_", " ")} soil · {plot.water_source.replace("_", " ")}</small>
+            </button>)}
+          </aside>
+          <section className="work-card crop-area">
+            {activePlot && <>
+              <div className="card-heading"><div><p className="eyebrow">Selected farm</p><h2>{activePlot.village}</h2><p className="muted">{activePlot.mandal}, {activePlot.district}, {activePlot.state}</p></div>
+                {!showCropForm && <button className="secondary-button" onClick={() => {setShowCropForm(true);setError("");}}>+ Add crop</button>}
+              </div>
+              {showCropForm ? (
+                <div className="crop-form-wrap">
+                  <div className="step-heading"><span className="step-number">2</span><div><h2>Which crop will you grow?</h2><p>Choose a crop to start its progress record.</p></div></div>
+                  <form className="farm-form" onSubmit={handleCropSubmit}>
+                    <label>Choose crop<select name="crop_name" defaultValue="" required><option value="" disabled>Select crop</option>{cropOptions.map((crop)=><option key={crop}>{crop}</option>)}</select></label>
+                    <label>Crop variety <span className="optional">(optional)</span><input name="variety" placeholder="Enter variety if you know it" /></label>
+                    <label>Season<select name="season" defaultValue="other">{seasonOptions.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+                    <label>When did you plant it?<input name="cultivation_date" type="date" defaultValue={today()} required /></label>
+                    <label>Expected harvest date <span className="optional">(optional)</span><input name="expected_harvest_date" type="date" /></label>
+                    <div className="form-actions"><button className="primary-button" disabled={busy}>{busy ? "Saving..." : "Start crop record"}</button><button type="button" className="text-button" onClick={() => setShowCropForm(false)}>Cancel</button></div>
+                  </form>
+                </div>
+              ) : (
+                <div className="crop-records">
+                  <div className="records-heading"><h3>Crop progress</h3><span>{cropCycles.length} records</span></div>
+                  {cropCycles.length ? cropCycles.map((cycle)=><article className="crop-record" key={cycle.id}>
+                    <div><strong>{cycle.crop_name}</strong><p>{cycle.season} season · Started {cycle.cultivation_date}</p></div>
+                    <span className={`status-pill ${cycle.status}`}>{cycle.status}</span>
+                  </article>) : <div className="empty-state"><span className="empty-icon">＋</span><h3>No crop added yet</h3><p>Choose the crop you are growing to start tracking its progress.</p><button className="primary-button" onClick={() => setShowCropForm(true)}>Choose a crop</button></div>}
+                </div>
+              )}
+            </>}
+          </section>
         </div>
-        <div className="service-grid">
-          {modules.map((module) => (
-            <article className="service-card" key={module.number}>
-              <span className="service-number">{module.number}</span>
-              <h3>{module.title}</h3>
-              <p>{module.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <footer className="footer">
-        <span>Smart Agriculture</span>
-        <span>Designed for practical use in the field.</span>
-      </footer>
+      )}
+      <footer className="workspace-footer">Smart Agriculture · Your farm information is kept in your account.</footer>
     </main>
   );
 }
