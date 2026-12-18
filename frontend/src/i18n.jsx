@@ -145,6 +145,7 @@ const translations = {
       transport: "Transport services", back: "Back to marketplace", search: "Search", category: "Equipment type",
       location: "Location", price: "Price", availability: "Availability", request: "Request booking"
     },
+    voice: { title: "Voice help", intro: "Say or type what you want to open.", placeholder: "Try: weather in Bapatla or market price for paddy", listen: "Speak", stop: "Stop", run: "Open", unsupported: "Voice input is not available in this browser. You can type a command instead.", error: "Could not hear that clearly. Please try again or type your command.", opening: "Opening the requested section. Review the details before submitting anything.", unknown: "I could not match that command. Try weather, market price, profit, crop health, equipment or transport.", privacy: "Your browser may process voice input using its speech service. The app does not save audio. Voice commands only open a section; they never submit a booking." },
     admin: {
       expertApps: "Pending expert applications", reports: "Crop reports awaiting expert assignment",
       assign: "Assign report", chooseExpert: "Assign to verified expert", approve: "Approve expert",
@@ -296,6 +297,7 @@ const translations = {
       transport: "రవాణా సేవలు", back: "మార్కెట్‌కు తిరిగి", search: "వెతకండి", category: "పరికరాల రకం",
       location: "ప్రాంతం", price: "ధర", availability: "అందుబాటు", request: "బుకింగ్ కోరండి"
     },
+    voice: { title: "వాయిస్ సహాయం", intro: "మీకు కావలసిన విభాగం పేరు చెప్పండి లేదా టైప్ చేయండి.", placeholder: "ఉదాహరణ: బాపట్లలో వాతావరణం లేదా వరి మార్కెట్ ధర", listen: "మాట్లాడండి", stop: "ఆపండి", run: "తెరవండి", unsupported: "ఈ బ్రౌజర్‌లో వాయిస్ ఇన్‌పుట్ లేదు. బదులుగా టైప్ చేయండి.", error: "మీ మాట స్పష్టంగా వినిపించలేదు. మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.", opening: "మీరు కోరిన విభాగాన్ని తెరుస్తున్నాం. ఏదైనా సమర్పించే ముందు వివరాలను తనిఖీ చేయండి.", unknown: "ఆ ఆదేశం అర్థం కాలేదు. వాతావరణం, మార్కెట్ ధర, లాభం, పంట ఆరోగ్యం, పరికరాలు లేదా రవాణా అని ప్రయత్నించండి.", privacy: "వాయిస్‌ను మీ బ్రౌజర్ స్పీచ్ సేవ ప్రాసెస్ చేయవచ్చు. ఈ యాప్ ఆడియోను నిల్వ చేయదు. వాయిస్ ఆదేశం విభాగాన్ని మాత్రమే తెరుస్తుంది; బుకింగ్‌ను సమర్పించదు." },
     admin: {
       expertApps: "పరిశీలనలో ఉన్న నిపుణుల దరఖాస్తులు", reports: "నిపుణుడి కేటాయింపు కోసం పంట నివేదికలు",
       assign: "నివేదిక కేటాయించండి", chooseExpert: "ధృవీకరించిన నిపుణుడిని ఎంచుకోండి", approve: "నిపుణుడిని ఆమోదించండి",
@@ -447,6 +449,7 @@ const translations = {
       transport: "परिवहन सेवाएँ", back: "बाज़ार पर वापस", search: "खोजें", category: "उपकरण का प्रकार",
       location: "स्थान", price: "कीमत", availability: "उपलब्धता", request: "बुकिंग का अनुरोध करें"
     },
+    voice: { title: "आवाज़ से मदद", intro: "जिस सुविधा को खोलना है, उसका नाम बोलें या लिखें।", placeholder: "उदाहरण: बापटला का मौसम या धान का बाज़ार भाव", listen: "बोलें", stop: "रोकें", run: "खोलें", unsupported: "इस ब्राउज़र में वॉइस इनपुट उपलब्ध नहीं है। आप कमांड लिख सकते हैं।", error: "आपकी बात साफ़ सुनाई नहीं दी। फिर से बोलें या कमांड लिखें।", opening: "आपकी चुनी हुई सुविधा खोली जा रही है। कुछ भी भेजने से पहले जानकारी जाँचें।", unknown: "यह कमांड समझ नहीं आया। मौसम, बाज़ार भाव, लाभ, फसल स्वास्थ्य, उपकरण या परिवहन कहें।", privacy: "आपका ब्राउज़र अपनी स्पीच सेवा से आवाज़ को प्रोसेस कर सकता है। ऐप ऑडियो सेव नहीं करता। वॉइस कमांड केवल पेज खोलता है, बुकिंग सबमिट नहीं करता।" },
     admin: {
       expertApps: "समीक्षा के लिए विशेषज्ञ आवेदन", reports: "विशेषज्ञ को सौंपने के लिए फसल रिपोर्ट",
       assign: "रिपोर्ट सौंपें", chooseExpert: "सत्यापित विशेषज्ञ चुनें", approve: "विशेषज्ञ को स्वीकृत करें",
