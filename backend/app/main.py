@@ -8,6 +8,7 @@ from app.auth.router import router as auth_router
 from app.core.config import settings
 from app.db import check_database_connection
 from app.farms.router import router as farmer_router
+from app.market.router import router as market_router
 from app.marketplace.router import router as marketplace_router
 from app.transport.router import router as transport_router
 
@@ -30,6 +31,7 @@ app.include_router(farmer_router, prefix=settings.api_v1_prefix)
 app.include_router(marketplace_router, prefix=settings.api_v1_prefix)
 app.include_router(admin_router, prefix=settings.api_v1_prefix)
 app.include_router(transport_router, prefix=settings.api_v1_prefix)
+app.include_router(market_router, prefix=settings.api_v1_prefix)
 
 
 @app.get("/", tags=["General"])
