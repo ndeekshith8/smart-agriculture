@@ -11,6 +11,7 @@ from app.farms.router import router as farmer_router
 from app.market.router import router as market_router
 from app.marketplace.router import router as marketplace_router
 from app.transport.router import router as transport_router
+from app.weather.router import router as weather_router
 
 app = FastAPI(
     title=settings.app_name,
@@ -32,6 +33,7 @@ app.include_router(marketplace_router, prefix=settings.api_v1_prefix)
 app.include_router(admin_router, prefix=settings.api_v1_prefix)
 app.include_router(transport_router, prefix=settings.api_v1_prefix)
 app.include_router(market_router, prefix=settings.api_v1_prefix)
+app.include_router(weather_router, prefix=settings.api_v1_prefix)
 
 
 @app.get("/", tags=["General"])
