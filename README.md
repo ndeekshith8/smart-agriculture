@@ -23,7 +23,7 @@ A web platform for farmers to manage crop activities and find agricultural servi
 
 ## Current project status
 
-The repository foundation, database schema and migrations, account authentication APIs, and the first farmer workspace flow are in place. Farmers can register, sign in, save soil and water details with their village, mandal, district and state, then select a crop and create a progress record. The equipment marketplace backend now supports owner listings, farmer search, booking requests, owner decisions, duplicate-request protection and overlapping accepted-booking checks. The owner-facing and farmer-facing marketplace screens are still to be connected.
+The repository foundation, database schema and migrations, account authentication APIs, and the first farmer workspace flow are in place. Farmers can register, sign in, save soil and water details with their village, mandal, district and state, then select a crop and create a progress record. The equipment marketplace now includes owner listing management, farmer search and booking screens, owner accept/reject actions, duplicate-request protection and overlapping accepted-booking checks. The marketplace screens are connected to the API. Owner account onboarding and verification still need to be completed before owners can use the owner workspace.
 
 The current CI checks cover the database migration, backend tests and frontend production build. Phone verification and real SMS OTP delivery are not connected yet. The application is still under development and has not been deployed.
 
