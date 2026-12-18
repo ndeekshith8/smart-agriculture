@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 
-function weatherDescription(code) {
-  if (code === 0) return "Clear sky";
-  if ([1, 2].includes(code)) return "Mainly clear or partly cloudy";
-  if (code === 3) return "Overcast";
-  if ([45, 48].includes(code)) return "Fog";
-  if ([51, 53, 55, 56, 57].includes(code)) return "Drizzle";
-  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return "Rain";
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return "Snow";
-  if ([95, 96, 99].includes(code)) return "Thunderstorm";
-  return "Weather conditions";
+function weatherDescription(code, t) {
+  if (code === 0) return t("weatherCodes.clear");
+  if ([1, 2].includes(code)) return t("weatherCodes.partly");
+  if (code === 3) return t("weatherCodes.overcast");
+  if ([45, 48].includes(code)) return t("weatherCodes.fog");
+  if ([51, 53, 55, 56, 57].includes(code)) return t("weatherCodes.drizzle");
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return t("weatherCodes.rain");
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return t("weatherCodes.snow");
+  if ([95, 96, 99].includes(code)) return t("weatherCodes.thunderstorm");
+  return t("weatherCodes.unknown");
 }
 
 function weatherSymbol(code) {
@@ -21,13 +21,15 @@ function weatherSymbol(code) {
   return "◌";
 }
 
-function dateLabel(value) {
-  return new Date(`${value}T12:00:00`).toLocaleDateString("en-IN", {
+function dateLabel(value, language) {
+  const locale = language === "te" ? "te-IN" : language === "hi" ? "hi-IN" : "en-IN";
+  return new Date(`${value}T12:00:00`).toLocaleDateString(locale, {
     weekday: "short", day: "numeric", month: "short",
   });
 }
 
 export default function WeatherWorkspace({ user, request, initialPlot, onBack }) {
+  const { language, t } = useLanguage();
   const initialQuery = useMemo(() => initialPlot
     ? [initialPlot.village, initialPlot.state].filter(Boolean).join(", ")
     : "", [initialPlot]);
@@ -49,7 +51,7 @@ export default function WeatherWorkspace({ user, request, initialPlot, onBack })
     try {
       const result = await request(`/weather/locations?name=${encodeURIComponent(query.trim())}`);
       setLocations(result.results);
-      if (!result.results.length) setError("No matching Indian location was found. Check the village or district spelling.");
+      if (!result.results.length) setError("t("weather.noMatch")");
     } catch (err) {
       setError(err.message || "Could not search for this location.");
     } finally {
@@ -86,19 +88,19 @@ export default function WeatherWorkspace({ user, request, initialPlot, onBack })
     <main className="workspace-shell">
       <header className="app-header">
         <a className="brand" href="/"><span className="brand-icon">SA</span> Smart Agriculture</a>
-        <div className="user-menu"><LanguageSwitcher onChange={(next) => request("/auth/preferences", { method: "PATCH", body: { preferred_language: next } })} /><span>{user.full_name}</span><button className="text-button" onClick={onBack}>Back to farm</button></div>
+        <div className="user-menu"><LanguageSwitcher onChange={(next) => request("/auth/preferences", { method: "PATCH", body: { preferred_language: next } })} /><span>{user.full_name}</span><button className="text-button" onClick={onBack}>{t("common.backToFarm")}</button></div>
       </header>
 
       <section className="workspace-heading">
-        <div><p className="eyebrow">Weather and field planning</p><h1>Weather near your farm.</h1><p>Check current conditions and the seven-day outlook for a location you select.</p></div>
-        <button className="secondary-button" onClick={onBack}>Farm workspace</button>
+        <div><p className="eyebrow">{t("weather.location")}</p><h1>{t("weather.title")}</h1><p>{t("weather.intro")}</p></div>
+        <button className="secondary-button" onClick={onBack}>{t("common.farmWorkspace")}</button>
       </section>
 
       <section className="work-card weather-search-panel">
-        <div><p className="eyebrow">Farm location</p><h2>Choose a location</h2></div>
+        <div><p className="eyebrow">{t("farm.location")}</p><h2>{t("weather.location")}</h2></div>
         <form className="weather-search-form" onSubmit={searchLocations}>
-          <label>Village, district or state<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Enter village or district" required minLength={2} maxLength={100} /></label>
-          <button className="primary-button" disabled={loadingLocations || query.trim().length < 2}>{loadingLocations ? "Searching..." : "Find location"}</button>
+          <label>{t("weather.locationLabel")}<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Enter village or district" required minLength={2} maxLength={100} /></label>
+          <button className="primary-button" disabled={loadingLocations || query.trim().length < 2}>{loadingLocations ? t("common.loading") : t("weather.find")}</button>
         </form>
         {locations.length > 0 && <div className="weather-location-results">
           {locations.map((location) => {
@@ -111,28 +113,28 @@ export default function WeatherWorkspace({ user, request, initialPlot, onBack })
       </section>
 
       {error && <p className="message error">{error}</p>}
-      {loadingForecast && <section className="work-card"><p className="muted">Loading forecast for the selected location...</p></section>}
+      {loadingForecast && <section className="work-card"><p className="muted">{t("weather.loading")}</p></section>}
 
       {forecast && <>
         <section className="work-card current-weather-card">
-          <div className="current-weather-top"><div><p className="eyebrow">Current conditions</p><h2>{forecast.location.name}</h2><p>{[forecast.location.admin2, forecast.location.admin1, forecast.location.country].filter(Boolean).join(", ")}</p></div><span className="weather-symbol">{weatherSymbol(forecast.current.weather_code)}</span></div>
-          <div className="current-weather-main"><strong>{Math.round(forecast.current.temperature_c)}°C</strong><span>{weatherDescription(forecast.current.weather_code)}</span></div>
+          <div className="current-weather-top"><div><p className="eyebrow">{t("weather.current")}</p><h2>{forecast.location.name}</h2><p>{[forecast.location.admin2, forecast.location.admin1, forecast.location.country].filter(Boolean).join(", ")}</p></div><span className="weather-symbol">{weatherSymbol(forecast.current.weather_code)}</span></div>
+          <div className="current-weather-main"><strong>{Math.round(forecast.current.temperature_c)}°C</strong><span>{weatherDescription(forecast.current.weather_code, t)}</span></div>
           <div className="weather-metrics">
-            <div><small>Feels like</small><strong>{forecast.current.feels_like_c == null ? "—" : `${Math.round(forecast.current.feels_like_c)}°C`}</strong></div>
-            <div><small>Humidity</small><strong>{forecast.current.humidity_percent == null ? "—" : `${Math.round(forecast.current.humidity_percent)}%`}</strong></div>
-            <div><small>Rain now</small><strong>{forecast.current.precipitation_mm == null ? "—" : `${forecast.current.precipitation_mm} mm`}</strong></div>
-            <div><small>Wind</small><strong>{forecast.current.wind_speed_kmh == null ? "—" : `${forecast.current.wind_speed_kmh} km/h`}</strong></div>
+            <div><small>{t("weather.feels")}</small><strong>{forecast.current.feels_like_c == null ? "—" : `${Math.round(forecast.current.feels_like_c)}°C`}</strong></div>
+            <div><small>{t("weather.humidity")}</small><strong>{forecast.current.humidity_percent == null ? "—" : `${Math.round(forecast.current.humidity_percent)}%`}</strong></div>
+            <div><small>{t("weather.rain")}</small><strong>{forecast.current.precipitation_mm == null ? "—" : `${forecast.current.precipitation_mm} mm`}</strong></div>
+            <div><small>{t("weather.wind")}</small><strong>{forecast.current.wind_speed_kmh == null ? "—" : `${forecast.current.wind_speed_kmh} km/h`}</strong></div>
           </div>
-          <p className="weather-updated">Provider update time: {new Date(forecast.current.time).toLocaleString("en-IN")}</p>
+          <p className="weather-updated">{t("weather.updated")}: {new Date(forecast.current.time).toLocaleString("en-IN")}</p>
         </section>
 
         <section className="work-card forecast-panel">
-          <div><p className="eyebrow">Next seven days</p><h2>Daily forecast</h2></div>
+          <div><p className="eyebrow">{t("weather.sevenDays")}</p><h2>{t("weather.forecast")}</h2></div>
           <div className="forecast-list">
             {forecast.daily.map((day) => <article className="forecast-day" key={day.date}>
-              <span className="forecast-day-name">{dateLabel(day.date)}</span>
+              <span className="forecast-day-name">{dateLabel(day.date, language)}</span>
               <span className="forecast-day-symbol">{weatherSymbol(day.weather_code)}</span>
-              <span className="forecast-day-description">{weatherDescription(day.weather_code)}</span>
+              <span className="forecast-day-description">{weatherDescription(day.weather_code, t)}</span>
               <strong>{day.temperature_max_c == null ? "—" : `${Math.round(day.temperature_max_c)}°`} <span>/ {day.temperature_min_c == null ? "—" : `${Math.round(day.temperature_min_c)}°`}</span></strong>
               <small>Rain {day.precipitation_probability_max_percent == null ? "—" : `${Math.round(day.precipitation_probability_max_percent)}%`} · {day.precipitation_sum_mm == null ? "—" : `${day.precipitation_sum_mm} mm`}</small>
             </article>)}
