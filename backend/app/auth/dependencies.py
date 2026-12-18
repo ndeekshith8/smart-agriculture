@@ -5,7 +5,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 from app.core.security import decode_token
 from app.db import get_db
-from app.models import User
+from app.models import AuthSession, User
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -15,9 +15,12 @@ def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(
         raise HTTPException(status_code=401, detail="Authentication required.")
     try:
         payload = decode_token(credentials.credentials, "access")
-        user_id = UUID(payload["sub"])
+        user_id, session_id = UUID(payload["sub"]), UUID(payload["sid"])
     except (jwt.InvalidTokenError, KeyError, ValueError):
         raise HTTPException(status_code=401, detail="Invalid or expired access token.")
+    auth_session = db.get(AuthSession, session_id)
+    if auth_session is None or auth_session.user_id != user_id or auth_session.revoked_at is not None:
+        raise HTTPException(status_code=401, detail="Session is no longer valid.")
     user = db.get(User, user_id)
     if user is None or user.account_status != "active":
         raise HTTPException(status_code=401, detail="Account is unavailable.")
@@ -27,6 +30,6 @@ def require_roles(*allowed_roles: str):
     def role_dependency(user: User = Depends(get_current_user)) -> User:
         if user.role not in allowed_roles:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
-                                detail="You do not have permission to access this resource.")
+                detail="You do not have permission to access this resource.")
         return user
     return role_dependency
