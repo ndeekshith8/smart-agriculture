@@ -147,7 +147,7 @@ export default function App() {
     const body = authMode === "register"
       ? {
           full_name: form.get("full_name"),
-          phone_number: String(form.get("phone_number") || "").replace(/[\\s()-]/g, ""),
+          phone_number: String(form.get("phone_number") || "").replaceAll(" ", "").replaceAll("-", "").replaceAll("(", "").replaceAll(")", ""),
           email: form.get("email") || null,
           password: form.get("password"),
           preferred_language: form.get("preferred_language"),
