@@ -1,14 +1,10 @@
-from datetime import datetime, timezone
-from functools import lru_cache
+from datetime import datetime
 from urllib.parse import urlparse
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
-
 from app.auth.dependencies import require_roles
 from app.core.config import settings
-from app.db import get_db
 from app.models import User
 from app.weather.schemas import (
     CurrentWeather, DailyWeather, WeatherForecastResponse,
@@ -97,8 +93,8 @@ def search_weather_locations(
 
 @router.get("/forecast", response_model=WeatherForecastResponse)
 def get_weather_forecast(
-    latitude: float = Query(ge=-90, le=90),
-    longitude: float = Query(ge=-180, le=180),
+    latitude: float = Query(ge=6.0, le=38.0),
+    longitude: float = Query(ge=68.0, le=98.0),
     location_name: str = Query(min_length=2, max_length=100),
     admin1: str | None = Query(default=None, max_length=100),
     admin2: str | None = Query(default=None, max_length=100),
@@ -125,9 +121,7 @@ def get_weather_forecast(
     }
     data = _get_json(forecast_url, params)
     current = data.get("current") or {}
-    current_units = data.get("current_units") or {}
     daily = data.get("daily") or {}
-    daily_units = data.get("daily_units") or {}
 
     try:
         current_time = datetime.fromisoformat(current["time"])
