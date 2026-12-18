@@ -5,11 +5,15 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import require_roles
+from app.auth.dependencies import expire_expert_verification_if_needed, require_roles
 from app.db import get_db
-from app.models import MarketPrice, OwnerProfile, User
+from app.models import AgriculturalExpertProfile, CropCycle, DiseaseReport, MarketPrice, OwnerProfile, User
 from app.market.schemas import MarketPriceCreate, MarketPriceResponse
 from app.admin.schemas import OwnerApplicationAdminResponse, OwnerApplicationDecision
+from app.experts.schemas import (
+    AdminDiseaseReportResponse, AssignExpertRequest,
+    ExpertApplicationAdminResponse, ExpertApplicationDecision,
+)
 
 router = APIRouter(prefix="/admin", tags=["Administration"])
 
@@ -175,4 +179,177 @@ def create_market_price(
         source_name=record.source_name,
         source_url=record.source_url,
         is_stale=record.published_on < date.today() - timedelta(days=7),
+    )
+
+
+
+@router.get("/expert-applications", response_model=list[ExpertApplicationAdminResponse])
+def list_expert_applications(
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_roles("admin")),
+):
+    records = db.execute(
+        select(User, AgriculturalExpertProfile)
+        .join(AgriculturalExpertProfile, AgriculturalExpertProfile.user_id == User.id)
+        .where(
+            User.role == "expert",
+            AgriculturalExpertProfile.verification_status == "pending",
+        )
+        .order_by(User.created_at.asc())
+    ).all()
+    return [
+        ExpertApplicationAdminResponse(
+            expert_id=user.id,
+            full_name=user.full_name,
+            phone_number=user.phone_number,
+            email=user.email,
+            specialization=profile.specialization,
+            qualification=profile.qualification,
+            institution=profile.institution,
+            professional_registration_number=profile.professional_registration_number,
+            service_district=profile.service_district,
+            service_state=profile.service_state,
+            verification_status=profile.verification_status,
+            created_at=user.created_at,
+        )
+        for user, profile in records
+    ]
+
+
+@router.post(
+    "/expert-applications/{expert_id}/decision",
+    response_model=ExpertApplicationAdminResponse,
+)
+def decide_expert_application(
+    expert_id: UUID,
+    payload: ExpertApplicationDecision,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_roles("admin")),
+):
+    expert = db.scalar(
+        select(User).where(User.id == expert_id, User.role == "expert").with_for_update()
+    )
+    profile = db.get(AgriculturalExpertProfile, expert_id)
+    if expert is None or profile is None:
+        raise HTTPException(status_code=404, detail="Expert application not found.")
+    if profile.verification_status != "pending" or expert.account_status != "pending":
+        raise HTTPException(status_code=409, detail="This expert application has already been reviewed.")
+
+    now = datetime.now(timezone.utc)
+    profile.reviewed_at = now
+    profile.reviewed_by = current_admin.id
+    profile.verification_note = payload.note
+    if payload.decision == "approve":
+        expiry = datetime.combine(payload.expires_on, time.max, tzinfo=timezone.utc)
+        profile.verification_status = "verified"
+        profile.verification_expires_at = expiry
+        expert.account_status = "active"
+    else:
+        profile.verification_status = "rejected"
+        profile.verification_expires_at = None
+        expert.account_status = "suspended"
+
+    db.commit()
+    db.refresh(expert)
+    db.refresh(profile)
+    return ExpertApplicationAdminResponse(
+        expert_id=expert.id,
+        full_name=expert.full_name,
+        phone_number=expert.phone_number,
+        email=expert.email,
+        specialization=profile.specialization,
+        qualification=profile.qualification,
+        institution=profile.institution,
+        professional_registration_number=profile.professional_registration_number,
+        service_district=profile.service_district,
+        service_state=profile.service_state,
+        verification_status=profile.verification_status,
+        created_at=expert.created_at,
+    )
+
+
+@router.get("/disease-reports", response_model=list[AdminDiseaseReportResponse])
+def list_reports_waiting_for_expert(
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_roles("admin")),
+):
+    records = db.execute(
+        select(DiseaseReport, User, CropCycle)
+        .join(User, DiseaseReport.farmer_id == User.id)
+        .join(CropCycle, DiseaseReport.crop_cycle_id == CropCycle.id)
+        .where(
+            DiseaseReport.consent_to_expert_review.is_(True),
+            DiseaseReport.expert_id.is_(None),
+            DiseaseReport.status == "submitted",
+        )
+        .order_by(DiseaseReport.created_at.asc())
+        .limit(100)
+    ).all()
+    return [
+        AdminDiseaseReportResponse(
+            report_id=report.id,
+            farmer_name=farmer.full_name,
+            crop_name=cycle.crop_name,
+            farmer_notes=report.farmer_notes,
+            created_at=report.created_at,
+            consent_to_expert_review=report.consent_to_expert_review,
+            report_status=report.status,
+            assigned_expert_name=None,
+        )
+        for report, farmer, cycle in records
+    ]
+
+
+@router.post("/disease-reports/{report_id}/assign", response_model=AdminDiseaseReportResponse)
+def assign_report_to_expert(
+    report_id: UUID,
+    payload: AssignExpertRequest,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_roles("admin")),
+):
+    expert = db.scalar(
+        select(User).where(User.id == payload.expert_id, User.role == "expert").with_for_update()
+    )
+    if expert is None:
+        raise HTTPException(status_code=404, detail="Expert account not found.")
+    expire_expert_verification_if_needed(db, expert)
+    profile = db.get(AgriculturalExpertProfile, expert.id)
+    if (
+        expert.account_status != "active"
+        or profile is None
+        or profile.verification_status != "verified"
+        or profile.verification_expires_at is None
+    ):
+        raise HTTPException(status_code=409, detail="Choose an expert with active verification.")
+    expiry = profile.verification_expires_at
+    if expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+    if expiry <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=409, detail="The expert's verification has expired.")
+
+    report = db.scalar(
+        select(DiseaseReport).where(DiseaseReport.id == report_id).with_for_update()
+    )
+    if report is None:
+        raise HTTPException(status_code=404, detail="Crop report not found.")
+    if not report.consent_to_expert_review:
+        raise HTTPException(status_code=403, detail="The farmer has not consented to expert review.")
+    if report.expert_id is not None or report.status != "submitted":
+        raise HTTPException(status_code=409, detail="This report is already assigned or being reviewed.")
+
+    report.expert_id = expert.id
+    report.status = "under_review"
+    db.commit()
+    db.refresh(report)
+    farmer = db.get(User, report.farmer_id)
+    cycle = db.get(CropCycle, report.crop_cycle_id)
+    return AdminDiseaseReportResponse(
+        report_id=report.id,
+        farmer_name=farmer.full_name,
+        crop_name=cycle.crop_name,
+        farmer_notes=report.farmer_notes,
+        created_at=report.created_at,
+        consent_to_expert_review=report.consent_to_expert_review,
+        report_status=report.status,
+        assigned_expert_name=expert.full_name,
     )
