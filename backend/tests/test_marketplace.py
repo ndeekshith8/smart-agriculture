@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
@@ -69,6 +69,8 @@ def register_owner(client):
             user_id=owner.id,
             service_district="Guntur",
             service_state="Andhra Pradesh",
+            verification_status="verified",
+            verification_expires_at=datetime.now(timezone.utc) + timedelta(days=365),
         ))
         session.commit()
     response = client.post("/api/v1/auth/login", json={
