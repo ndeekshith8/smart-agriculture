@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import require_roles
 from app.core.config import settings
 from app.db import get_db
-from app.disease.schemas import DiseaseReportResponse
+from app.disease.schemas import DiseaseReportResponse, ExpertConsentUpdateRequest
 from app.models import CropCycle, DiseaseReport, Plot, User
 
 router = APIRouter(prefix="/farmer/disease-reports", tags=["Crop issue reports"])
@@ -189,3 +189,38 @@ def get_disease_report_image(
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+@router.patch("/{report_id}/consent", response_model=DiseaseReportResponse)
+def update_expert_sharing_consent(
+    report_id: UUID,
+    payload: ExpertConsentUpdateRequest,
+    current_user: User = Depends(require_roles("farmer")),
+    db: Session = Depends(get_db),
+):
+    report = db.scalar(
+        select(DiseaseReport)
+        .where(
+            DiseaseReport.id == report_id,
+            DiseaseReport.farmer_id == current_user.id,
+        )
+        .with_for_update()
+    )
+    if report is None:
+        raise HTTPException(status_code=404, detail="Crop issue report not found.")
+
+    if payload.consent_to_expert_review:
+        if report.status != "submitted" or report.expert_id is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="Expert sharing can only be enabled before a report is assigned.",
+            )
+        report.consent_to_expert_review = True
+    else:
+        report.consent_to_expert_review = False
+        if report.status == "under_review":
+            report.status = "closed"
+
+    db.commit()
+    db.refresh(report)
+    return _report_response(db, report)
