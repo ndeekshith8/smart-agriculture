@@ -1,0 +1,62 @@
+import re
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+
+class RegisterRequest(BaseModel):
+    full_name: str = Field(min_length=2, max_length=120)
+    phone_number: str | None = Field(default=None, min_length=8, max_length=16)
+    email: EmailStr | None = None
+    password: str = Field(min_length=10, max_length=128)
+    preferred_language: Literal["te", "hi", "en"] = "te"
+    accept_terms: bool
+
+    @field_validator("full_name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if not value:
+            raise ValueError("Enter your name.")
+        return value
+
+    @field_validator("phone_number")
+    @classmethod
+    def validate_phone(cls, value: str | None) -> str | None:
+        if value is not None:
+            value = value.strip()
+            if not re.fullmatch(r"\+?[1-9]\d{7,14}", value):
+                raise ValueError("Enter a valid phone number with country code.")
+        return value
+
+    @model_validator(mode="after")
+    def require_contact_and_consent(self):
+        if not self.phone_number and not self.email:
+            raise ValueError("Provide a phone number or email address.")
+        if not self.accept_terms:
+            raise ValueError("You must accept the terms to create an account.")
+        return self
+
+class LoginRequest(BaseModel):
+    identifier: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+
+class RefreshRequest(BaseModel):
+    refresh_token: str = Field(min_length=20)
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    full_name: str
+    phone_number: str | None
+    email: str | None
+    role: str
+    account_status: str
+    is_phone_verified: bool
+    is_email_verified: bool
+    preferred_language: str
+
+class TokenResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int
+    user: UserResponse
