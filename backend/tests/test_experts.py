@@ -305,3 +305,60 @@ def test_admin_cannot_approve_expert_without_confirming_credential_review(client
     )
     assert response.status_code == 422
     assert "original expert credentials" in response.json()["detail"][0]["msg"]
+
+
+def test_farmer_can_withdraw_consent_and_expert_access_stops(client):
+    admin_token = create_admin(client)
+    farmer = register_farmer(client)
+    cycle_id = create_crop_cycle(client, farmer)
+    report = submit_report(client, farmer, cycle_id, consent=True)
+    expert_id = register_expert(client)
+    approve_expert(client, admin_token, expert_id)
+    expert = expert_token(client)
+    report_id = report.json()["id"]
+    assigned = client.post(
+        f"/api/v1/admin/disease-reports/{report_id}/assign",
+        json={"expert_id": expert_id},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert assigned.status_code == 200
+
+    withdrawn = client.patch(
+        f"/api/v1/farmer/disease-reports/{report_id}/consent",
+        json={"consent_to_expert_review": False},
+        headers={"Authorization": f"Bearer {farmer}"},
+    )
+    expert_image = client.get(
+        f"/api/v1/expert/cases/{report_id}/image",
+        headers={"Authorization": f"Bearer {expert}"},
+    )
+    expert_cases = client.get(
+        "/api/v1/expert/cases",
+        headers={"Authorization": f"Bearer {expert}"},
+    )
+    assert withdrawn.status_code == 200
+    assert withdrawn.json()["consent_to_expert_review"] is False
+    assert withdrawn.json()["status"] == "closed"
+    assert expert_image.status_code == 404
+    assert expert_cases.status_code == 200
+    assert expert_cases.json() == []
+
+
+def test_farmer_can_enable_consent_before_assignment(client):
+    admin_token = create_admin(client)
+    farmer = register_farmer(client)
+    cycle_id = create_crop_cycle(client, farmer)
+    report = submit_report(client, farmer, cycle_id, consent=False)
+    report_id = report.json()["id"]
+    enabled = client.patch(
+        f"/api/v1/farmer/disease-reports/{report_id}/consent",
+        json={"consent_to_expert_review": True},
+        headers={"Authorization": f"Bearer {farmer}"},
+    )
+    queue = client.get(
+        "/api/v1/admin/disease-reports",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert enabled.status_code == 200
+    assert enabled.json()["consent_to_expert_review"] is True
+    assert any(item["report_id"] == report_id for item in queue.json())
