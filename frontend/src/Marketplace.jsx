@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LanguageSwitcher } from "./i18n.jsx";
+import { LanguageSwitcher, useLanguage } from "./i18n.jsx";
 import TransportMarketplace from "./TransportMarketplace.jsx";
 
 const categories = [
@@ -23,6 +23,7 @@ function priceLabel(amount, unit) {
 }
 
 export default function Marketplace({ user, request, onBack, onLogout }) {
+  const { t } = useLanguage();
   const isOwner = user.role === "owner";
   const [showTransport, setShowTransport] = useState(false);
   const [listings, setListings] = useState([]);
@@ -199,21 +200,19 @@ export default function Marketplace({ user, request, onBack, onLogout }) {
         <div className="user-menu">
           <LanguageSwitcher onChange={(next) => request("/auth/preferences", { method: "PATCH", body: { preferred_language: next } })} />
           <span>{user.full_name}</span>
-          <button className="text-button" onClick={onLogout}>Sign out</button>
+          <button className="text-button" onClick={onLogout}>{t("common.signOut")}</button>
         </div>
       </header>
 
       <section className="workspace-heading marketplace-heading">
         <div>
           <p className="eyebrow">{isOwner ? "Owner workspace" : "Farm services"}</p>
-          <h1>{isOwner ? "Manage your equipment." : "Find equipment near your farm."}</h1>
-          <p>{isOwner
-            ? "Keep your listings up to date and respond to farmers' requests."
-            : "Compare equipment and send a request. The owner confirms every booking."}</p>
+          <h1>{t("marketplace.title")}</h1>
+          <p>{t("marketplace.intro")}</p>
         </div>
         <div className="marketplace-heading-actions">
-          <button className="secondary-button" onClick={() => setShowTransport(true)}>Transport services</button>
-          {!isOwner && <button className="secondary-button" onClick={onBack}>Back to farm</button>}
+          <button className="secondary-button" onClick={() => setShowTransport(true)}>{t("marketplace.transport")}</button>
+          {!isOwner && <button className="secondary-button" onClick={onBack}>{t("common.backToFarm")}</button>}
           {isOwner && <button className="primary-button" onClick={() => setShowListingForm((value) => !value)}>
             {showListingForm ? "Close form" : "+ Add equipment"}
           </button>}
