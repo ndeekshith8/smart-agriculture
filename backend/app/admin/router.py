@@ -353,3 +353,39 @@ def assign_report_to_expert(
         report_status=report.status,
         assigned_expert_name=expert.full_name,
     )
+
+
+@router.get("/verified-experts", response_model=list[ExpertApplicationAdminResponse])
+def list_verified_experts(
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_roles("admin")),
+):
+    now = datetime.now(timezone.utc)
+    records = db.execute(
+        select(User, AgriculturalExpertProfile)
+        .join(AgriculturalExpertProfile, AgriculturalExpertProfile.user_id == User.id)
+        .where(
+            User.role == "expert",
+            User.account_status == "active",
+            AgriculturalExpertProfile.verification_status == "verified",
+            AgriculturalExpertProfile.verification_expires_at > now,
+        )
+        .order_by(User.full_name.asc())
+    ).all()
+    return [
+        ExpertApplicationAdminResponse(
+            expert_id=user.id,
+            full_name=user.full_name,
+            phone_number=user.phone_number,
+            email=user.email,
+            specialization=profile.specialization,
+            qualification=profile.qualification,
+            institution=profile.institution,
+            professional_registration_number=profile.professional_registration_number,
+            service_district=profile.service_district,
+            service_state=profile.service_state,
+            verification_status=profile.verification_status,
+            created_at=user.created_at,
+        )
+        for user, profile in records
+    ]
