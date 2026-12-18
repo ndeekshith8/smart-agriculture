@@ -2,7 +2,7 @@ import uuid
 from decimal import Decimal
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, String, Text, Uuid, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Numeric, String, Text, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -37,6 +37,7 @@ class DiseaseReport(Base):
     image_storage_key: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
     image_mime_type: Mapped[str] = mapped_column(String(40), nullable=False, default="image/jpeg")
     farmer_notes: Mapped[str | None] = mapped_column(Text)
+    consent_to_expert_review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="submitted")
     ai_status: Mapped[str] = mapped_column(String(20), nullable=False, default="not_configured")
     ai_prediction: Mapped[str | None] = mapped_column(String(160))
