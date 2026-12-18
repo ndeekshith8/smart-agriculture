@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: smart_agriculture
       POSTGRES_USER: smart_agri
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_only_change_me}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_this_password}
     ports:
       - "5432:5432"
     volumes:
