@@ -6,6 +6,7 @@ import WeatherWorkspace from "./WeatherWorkspace.jsx";
 import DiseaseReportWorkspace from "./DiseaseReportWorkspace.jsx";
 import ExpertWorkspace from "./ExpertWorkspace.jsx";
 import { LanguageSwitcher, useLanguage } from "./i18n.jsx";
+import VoiceCommandBar from "./VoiceCommandBar.jsx";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 const soilOptions = [
@@ -67,6 +68,9 @@ export default function App() {
   const [showMarket, setShowMarket] = useState(false);
   const [showWeather, setShowWeather] = useState(false);
   const [showDiseaseReports, setShowDiseaseReports] = useState(false);
+  const [voiceLocation, setVoiceLocation] = useState("");
+  const [voiceCrop, setVoiceCrop] = useState("");
+  const [initialTransport, setInitialTransport] = useState(false);
 
   function saveSession(session) {
     setAccessToken(session.access_token);
@@ -165,6 +169,28 @@ export default function App() {
       });
       saveSession(renewed);
       return apiRequest(path, { ...options, token: renewed.access_token });
+    }
+  }
+
+  function handleVoiceCommand(command, value) {
+    setShowDiseaseReports(false);
+    setShowWeather(false);
+    setShowMarket(false);
+    setShowMarketplace(false);
+    if (command === "weather") {
+      setVoiceLocation(value || "");
+      setShowWeather(true);
+    } else if (command === "market" || command === "profit") {
+      setVoiceCrop(value || "");
+      setShowMarket(true);
+    } else if (command === "disease") {
+      setShowDiseaseReports(true);
+    } else if (command === "transport") {
+      setInitialTransport(true);
+      setShowMarketplace(true);
+    } else if (command === "equipment") {
+      setInitialTransport(false);
+      setShowMarketplace(true);
     }
   }
 
@@ -349,7 +375,9 @@ export default function App() {
             </div>
             <h2>{authMode === "register" ? t("auth.createFarmer") : authMode === "owner-register" ? t("auth.applyOwner") : authMode === "owner-status" ? t("auth.checkOwner") : authMode === "expert-register" ? t("auth.applyExpert") : authMode === "expert-status" ? t("auth.checkExpert") : t("auth.signIn")}</h2>
             <p className="form-help">{authMode === "register" ? t("auth.enterDetails") : authMode === "owner-register" ? t("auth.ownerHelp") : authMode === "owner-status" || authMode === "expert-status" ? t("auth.applicationHelp") : authMode === "expert-register" ? t("auth.expertHelp") : t("auth.signInHelp")}</p>
-            {notice && <p className="message success">{notice}</p>}
+            <VoiceCommandBar onCommand={handleVoiceCommand} />
+
+      {notice && <p className="message success">{notice}</p>}
             <form onSubmit={handleAuth} className="form-stack">
               {authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? (
                 <>
@@ -409,11 +437,11 @@ export default function App() {
   }
 
   if (showWeather && user.role === "farmer") {
-    return <WeatherWorkspace user={user} request={authenticatedRequest} initialPlot={activePlot} onBack={() => setShowWeather(false)} />;
+    return <WeatherWorkspace user={user} request={authenticatedRequest} initialPlot={activePlot} initialSearch={voiceLocation} onBack={() => setShowWeather(false)} />;
   }
 
   if (showMarket && user.role === "farmer") {
-    return <MarketAndProfit user={user} request={authenticatedRequest} onBack={() => setShowMarket(false)} />;
+    return <MarketAndProfit user={user} request={authenticatedRequest} initialCrop={voiceCrop} onBack={() => setShowMarket(false)} />;
   }
 
   if (user.role === "admin") {
@@ -421,14 +449,14 @@ export default function App() {
   }
 
   if (showMarketplace && (user.role === "farmer" || user.role === "owner")) {
-    return <Marketplace user={user} request={authenticatedRequest} onBack={() => setShowMarketplace(false)} onLogout={handleLogout} />;
+    return <Marketplace user={user} request={authenticatedRequest} initialTransport={initialTransport} onBack={() => setShowMarketplace(false)} onLogout={handleLogout} />;
   }
 
   return (
     <main className="workspace-shell">
       <header className="app-header">
         <a className="brand" href="/"><span className="brand-icon">SA</span> Smart Agriculture</a>
-        <div className="user-menu">{user.role === "farmer" && <><button className="text-button" onClick={() => setShowDiseaseReports(true)}>{t("nav.cropHealth")}</button><button className="text-button" onClick={() => setShowWeather(true)}>{t("nav.weather")}</button><button className="text-button" onClick={() => setShowMarket(true)}>{t("nav.marketProfit")}</button><button className="text-button" onClick={() => setShowMarketplace(true)}>{t("nav.equipment")}</button></>}<LanguageSwitcher onChange={updateLanguagePreference} /><span>{user.full_name}</span><button className="text-button" onClick={handleLogout}>{t("common.signOut")}</button></div>
+        <div className="user-menu">{user.role === "farmer" && <><button className="text-button" onClick={() => setShowDiseaseReports(true)}>{t("nav.cropHealth")}</button><button className="text-button" onClick={() => setShowWeather(true)}>{t("nav.weather")}</button><button className="text-button" onClick={() => setShowMarket(true)}>{t("nav.marketProfit")}</button><button className="text-button" onClick={() => {setInitialTransport(false);setShowMarketplace(true);}}>{t("nav.equipment")}</button></>}<LanguageSwitcher onChange={updateLanguagePreference} /><span>{user.full_name}</span><button className="text-button" onClick={handleLogout}>{t("common.signOut")}</button></div>
       </header>
       <section className="workspace-heading">
         <div><p className="eyebrow">{t("farm.workspace")}</p><h1>{t("farm.heading")}</h1><p>{t("farm.intro")}</p></div>
