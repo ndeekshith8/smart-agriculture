@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from uuid import UUID
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -21,6 +22,11 @@ def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(
     auth_session = db.get(AuthSession, session_id)
     if auth_session is None or auth_session.user_id != user_id or auth_session.revoked_at is not None:
         raise HTTPException(status_code=401, detail="Session is no longer valid.")
+    session_expiry = auth_session.expires_at
+    if session_expiry.tzinfo is None:
+        session_expiry = session_expiry.replace(tzinfo=timezone.utc)
+    if session_expiry <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=401, detail="Session has expired.")
     user = db.get(User, user_id)
     if user is None or user.account_status != "active":
         raise HTTPException(status_code=401, detail="Account is unavailable.")
