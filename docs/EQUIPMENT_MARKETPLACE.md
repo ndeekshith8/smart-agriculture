@@ -20,7 +20,7 @@ Only the farmer who created a booking and the owner of its listing can see it. A
 
 Accepting a request checks for an overlapping accepted booking for the same listing. PostgreSQL row locks serialize booking decisions against the listing, and the conflict check runs before the state is changed. The database also enforces valid status values and date ordering.
 
-Pending requests may overlap because they are not confirmed reservations. The owner can accept only one overlapping request; subsequent acceptance attempts are rejected with a conflict response.
+Pending requests may overlap because they are not confirmed reservations. The owner can accept only one overlapping request; subsequent acceptance attempts are rejected with a conflict response. Each booking request also requires an Idempotency-Key header. Retrying the same request with the same key returns the original booking instead of creating a duplicate; reusing that key with different booking details is rejected.
 
 ## Current limitations
 
