@@ -134,7 +134,7 @@ def register_expert(client, suffix="1"):
 def approve_expert(client, admin_token, expert_id):
     response = client.post(
         f"/api/v1/admin/expert-applications/{expert_id}/decision",
-        json={"decision": "approve", "expires_on": (date.today() + timedelta(days=180)).isoformat()},
+        json={"decision": "approve", "expires_on": (date.today() + timedelta(days=180)).isoformat(), "credentials_reviewed": True},
         headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert response.status_code == 200
@@ -292,3 +292,15 @@ def test_expired_expert_verification_revokes_access(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 403
+
+
+def test_admin_cannot_approve_expert_without_confirming_credential_review(client):
+    admin_token = create_admin(client)
+    expert_id = register_expert(client)
+    response = client.post(
+        f"/api/v1/admin/expert-applications/{expert_id}/decision",
+        json={"decision": "approve", "expires_on": (date.today() + timedelta(days=180)).isoformat()},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert response.status_code == 422
+    assert "original expert credentials" in response.json()["detail"][0]["msg"]
