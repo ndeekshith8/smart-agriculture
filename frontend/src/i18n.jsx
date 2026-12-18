@@ -114,6 +114,7 @@ const translations = {
       stale: "This record is more than seven days old. Check a current source before deciding where to sell.",
       disclaimer: "Market prices are reported records, not guaranteed offers. Confirm the current price before transporting your crop."
     },
+    weatherCodes: { clear: "Clear sky", partly: "Mainly clear or partly cloudy", overcast: "Overcast", fog: "Fog", drizzle: "Drizzle", rain: "Rain", snow: "Snow", thunderstorm: "Thunderstorm", unknown: "Weather conditions" },
     weather: {
       title: "Weather near your farm.", intro: "Check current conditions and the seven-day outlook for a location you select.",
       location: "Choose a location", locationLabel: "Village, district or state", find: "Find location",
@@ -264,6 +265,7 @@ const translations = {
       stale: "ఈ ధర నమోదు ఏడు రోజుల కంటే పాతది. అమ్మకం నిర్ణయానికి ముందు తాజా ధరను నిర్ధారించండి.",
       disclaimer: "ఇవి నమోదు చేసిన ధరలు మాత్రమే; ఖచ్చితమైన ఆఫర్లు కావు. పంటను తరలించే ముందు ప్రస్తుత ధరను నిర్ధారించండి."
     },
+    weatherCodes: { clear: "ఆకాశం నిర్మలంగా ఉంది", partly: "పాక్షికంగా మేఘావృతం", overcast: "మేఘావృతం", fog: "పొగమంచు", drizzle: "చినుకులు", rain: "వర్షం", snow: "మంచు", thunderstorm: "ఉరుములతో కూడిన వర్షం", unknown: "వాతావరణ పరిస్థితులు" },
     weather: {
       title: "మీ పొలం దగ్గర వాతావరణం.", intro: "మీరు ఎంచుకున్న ప్రాంతానికి ప్రస్తుత పరిస్థితులు మరియు ఏడు రోజుల అంచనాను చూడండి.",
       location: "ప్రాంతాన్ని ఎంచుకోండి", locationLabel: "గ్రామం, జిల్లా లేదా రాష్ట్రం", find: "ప్రాంతాన్ని వెతకండి",
@@ -414,6 +416,7 @@ const translations = {
       stale: "यह रिकॉर्ड सात दिन से पुराना है। बिक्री का निर्णय लेने से पहले ताज़ा भाव जाँचें।",
       disclaimer: "ये दर्ज किए गए भाव हैं, पक्के ऑफर नहीं। फसल ले जाने से पहले मौजूदा भाव की पुष्टि करें।"
     },
+    weatherCodes: { clear: "साफ़ आसमान", partly: "आंशिक रूप से बादल", overcast: "बादल छाए हुए", fog: "कोहरा", drizzle: "बूँदाबाँदी", rain: "बारिश", snow: "बर्फ़", thunderstorm: "गरज के साथ बारिश", unknown: "मौसम की स्थिति" },
     weather: {
       title: "आपके खेत के पास का मौसम।", intro: "चुने हुए स्थान के लिए मौजूदा मौसम और अगले सात दिनों का अनुमान देखें।",
       location: "स्थान चुनें", locationLabel: "गाँव, ज़िला या राज्य", find: "स्थान खोजें",
