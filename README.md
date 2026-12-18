@@ -109,6 +109,7 @@ pytest
 - [Security requirements](docs/SECURITY.md)
 - [Authentication implementation](docs/AUTHENTICATION.md)
 - [Farmer workspace and API](docs/FARMER_WORKSPACE.md)
+- [Owner registration and verification](docs/OWNER_ONBOARDING.md)
 
 ## License
 
