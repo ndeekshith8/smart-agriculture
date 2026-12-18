@@ -23,7 +23,7 @@ A web platform for farmers to manage crop activities and find agricultural servi
 
 ## Current project status
 
-The repository foundation, database schema and migrations, account authentication APIs, and the first farmer workspace flow are in place. Farmers can register, sign in, save soil and water details with their village, mandal, district and state, then select a crop and create a progress record. The equipment marketplace now includes owner listing management, farmer search and booking screens, owner accept/reject actions, duplicate-request protection and overlapping accepted-booking checks. The marketplace screens are connected to the API. Owner applications now go through an administrator review screen before an owner account is activated. Current verification expiry is enforced for owner sessions, listing publication and booking acceptance; document uploads and RC/insurance checks remain to be built.
+The repository foundation, database schema and migrations, account authentication APIs, and the first farmer workspace flow are in place. Farmers can register, sign in, save soil and water details with their village, mandal, district and state, then select a crop and create a progress record. The equipment marketplace now includes owner listing management, farmer search and booking screens, owner accept/reject actions, duplicate-request protection and overlapping accepted-booking checks. A transport module supports vehicle listings, pickup and destination requests, load-capacity checks and trip/per-tonne estimates. The marketplace screens are connected to the API. Owner applications now go through an administrator review screen before an owner account is activated. Current verification expiry is enforced for owner sessions, listing publication and booking acceptance; document uploads and RC/insurance checks remain to be built.
 
 The current CI checks cover the database migration, backend tests and frontend production build. Phone verification and real SMS OTP delivery are not connected yet. The application is still under development and has not been deployed.
 
@@ -110,6 +110,7 @@ pytest
 - [Authentication implementation](docs/AUTHENTICATION.md)
 - [Farmer workspace and API](docs/FARMER_WORKSPACE.md)
 - [Owner registration and verification](docs/OWNER_ONBOARDING.md)
+- [Farm transport](docs/TRANSPORT.md)
 
 ## License
 
