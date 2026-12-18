@@ -154,7 +154,10 @@ export default function App() {
     event.preventDefault();
     setBusy(true); setError(""); setNotice("");
     const form = new FormData(event.currentTarget);
-    const body = authMode === "register"
+    const isFarmerRegistration = authMode === "register";
+    const isOwnerRegistration = authMode === "owner-register";
+    const isRegistration = isFarmerRegistration || isOwnerRegistration;
+    const body = isRegistration
       ? {
           full_name: form.get("full_name"),
           phone_number: String(form.get("phone_number") || "").replaceAll(" ", "").replaceAll("-", "").replaceAll("(", "").replaceAll(")", ""),
@@ -162,10 +165,30 @@ export default function App() {
           password: form.get("password"),
           preferred_language: form.get("preferred_language"),
           accept_terms: form.get("accept_terms") === "on",
+          ...(isOwnerRegistration ? {
+            business_name: form.get("business_name") || null,
+            owner_type: form.get("owner_type"),
+            registration_reference: form.get("registration_reference") || null,
+            service_village: form.get("service_village"),
+            service_mandal: form.get("service_mandal"),
+            service_district: form.get("service_district"),
+            service_state: form.get("service_state"),
+          } : {}),
         }
       : { identifier: form.get("identifier"), password: form.get("password") };
     try {
-      const session = await apiRequest(authMode === "register" ? "/auth/register" : "/auth/login",
+      if (isOwnerRegistration) {
+        const application = await apiRequest("/auth/register-owner", { method: "POST", body });
+        setNotice(application.message);
+        setAuthMode("login");
+        return;
+      }
+      if (authMode === "owner-status") {
+        const application = await apiRequest("/auth/owner-application/status", { method: "POST", body });
+        setNotice(application.message);
+        return;
+      }
+      const session = await apiRequest(isFarmerRegistration ? "/auth/register" : "/auth/login",
         { method: "POST", body });
       saveSession(session);
       setShowMarketplace(session.user.role === "owner");
@@ -275,27 +298,43 @@ export default function App() {
           </div>
           <section className="auth-card">
             <div className="auth-tabs">
-              <button className={authMode === "register" ? "active" : ""} onClick={() => {setAuthMode("register");setError("");}}>Create account</button>
-              <button className={authMode === "login" ? "active" : ""} onClick={() => {setAuthMode("login");setError("");}}>Sign in</button>
+              <button className={authMode === "register" ? "active" : ""} onClick={() => {setAuthMode("register");setError("");setNotice("");}}>Farmer</button>
+              <button className={authMode === "owner-register" ? "active" : ""} onClick={() => {setAuthMode("owner-register");setError("");setNotice("");}}>Equipment owner</button>
+              <button className={authMode === "login" || authMode === "owner-status" ? "active" : ""} onClick={() => {setAuthMode("login");setError("");setNotice("");}}>Sign in</button>
             </div>
-            <h2>{authMode === "register" ? "Create your farmer account" : "Welcome back"}</h2>
-            <p className="form-help">{authMode === "register" ? "Enter your details to get started." : "Sign in to open your farm workspace."}</p>
+            <h2>{authMode === "register" ? "Create your farmer account" : authMode === "owner-register" ? "Apply as an equipment owner" : authMode === "owner-status" ? "Check your owner application" : "Welcome back"}</h2>
+            <p className="form-help">{authMode === "register" ? "Enter your details to get started." : authMode === "owner-register" ? "Send your details for review. Owner access is enabled only after approval." : authMode === "owner-status" ? "Use the same mobile number or email and password from your application." : "Sign in to open your workspace."}</p>
+            {notice && <p className="message success">{notice}</p>}
             <form onSubmit={handleAuth} className="form-stack">
-              {authMode === "register" ? (
+              {authMode === "register" || authMode === "owner-register" ? (
                 <>
                   <label>Full name<input name="full_name" autoComplete="name" minLength="2" maxLength="120" required /></label>
                   <label>Mobile number<input name="phone_number" type="tel" placeholder="+91 9876543210" autoComplete="tel" required /></label>
                   <label>Email address <span className="optional">(optional)</span><input name="email" type="email" autoComplete="email" /></label>
+                  {authMode === "owner-register" && (
+                    <>
+                      <label>Owner type<select name="owner_type" defaultValue="individual"><option value="individual">Individual</option><option value="business">Business</option><option value="cooperative">Cooperative</option></select></label>
+                      <label>Business name <span className="optional">(optional)</span><input name="business_name" maxLength="160" /></label>
+                      <label>Registration reference <span className="optional">(optional)</span><input name="registration_reference" maxLength="100" placeholder="Business or registration number" /></label>
+                      <p className="field-group-title">Where do you provide equipment services?</p>
+                      <label>Village<input name="service_village" required /></label>
+                      <label>Mandal / Taluk<input name="service_mandal" required /></label>
+                      <label>District<input name="service_district" required /></label>
+                      <label>State<input name="service_state" required /></label>
+                    </>
+                  )}
                   <label>Preferred language<select name="preferred_language" defaultValue="te"><option value="te">తెలుగు (Telugu)</option><option value="hi">हिन्दी (Hindi)</option><option value="en">English</option></select></label>
                 </>
               ) : (
                 <label>Mobile number or email<input name="identifier" autoComplete="username" required /></label>
               )}
-              <label>Password<input name="password" type="password" minLength={authMode === "register" ? 10 : 1} autoComplete={authMode === "register" ? "new-password" : "current-password"} required /></label>
-              {authMode === "register" && <label className="terms-row"><input type="checkbox" name="accept_terms" required /> <span>I agree to the terms and privacy notice.</span></label>}
+              <label>Password<input name="password" type="password" minLength={authMode === "register" || authMode === "owner-register" ? 10 : 1} autoComplete={authMode === "register" || authMode === "owner-register" ? "new-password" : "current-password"} required /></label>
+              {(authMode === "register" || authMode === "owner-register") && <label className="terms-row"><input type="checkbox" name="accept_terms" required /> <span>I agree to the terms and privacy notice.</span></label>}
               {error && <p className="message error">{error}</p>}
-              <button className="primary-button" type="submit" disabled={busy}>{busy ? "Please wait..." : authMode === "register" ? "Create account" : "Sign in"}</button>
+              <button className="primary-button" type="submit" disabled={busy}>{busy ? "Please wait..." : authMode === "register" ? "Create farmer account" : authMode === "owner-register" ? "Submit owner application" : authMode === "owner-status" ? "Check application" : "Sign in"}</button>
             </form>
+            {authMode === "login" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("owner-status");setError("");setNotice("");}}>Check owner application</button>}
+            {authMode === "owner-status" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("login");setError("");setNotice("");}}>Back to sign in</button>}
             <p className="small-note">Phone verification will be connected when the SMS provider is configured.</p>
           </section>
         </section>
