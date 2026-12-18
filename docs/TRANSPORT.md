@@ -1,6 +1,6 @@
 # Farm transport
 
-The transport module lets verified vehicle owners list farm-transport vehicles and lets farmers request a pickup and delivery.
+The transport module now includes connected farmer and owner screens. Verified vehicle owners can list farm-transport vehicles, and farmers can request a pickup and delivery from the marketplace.
 
 ## Vehicle listings
 
