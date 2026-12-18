@@ -100,7 +100,8 @@ def test_farmer_can_update_and_retrieve_preferred_language(client):
 
 
 def test_language_preference_rejects_unsupported_language(client):
-    token = register_farmer(client)
+    registration = client.post("/api/v1/auth/register", json=payload())
+    token = registration.json()["access_token"]
     response = client.patch(
         "/api/v1/auth/preferences",
         json={"preferred_language": "ta"},
