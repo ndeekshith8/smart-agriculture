@@ -14,6 +14,8 @@ depends_on = None
 
 def upgrade() -> None:
     op.add_column("owner_profiles", sa.Column("business_name", sa.String(length=160), nullable=True))
+    op.add_column("owner_profiles", sa.Column("preferred_language", sa.String(length=10), nullable=False, server_default="te"))
+    op.add_column("owner_profiles", sa.Column("consent_to_terms_at", sa.DateTime(timezone=True), nullable=True))
     op.add_column(
         "owner_profiles",
         sa.Column("owner_type", sa.String(length=20), nullable=False, server_default="individual"),
@@ -58,4 +60,6 @@ def downgrade() -> None:
     op.drop_column("owner_profiles", "verification_status")
     op.drop_column("owner_profiles", "registration_reference")
     op.drop_column("owner_profiles", "owner_type")
+    op.drop_column("owner_profiles", "consent_to_terms_at")
+    op.drop_column("owner_profiles", "preferred_language")
     op.drop_column("owner_profiles", "business_name")
