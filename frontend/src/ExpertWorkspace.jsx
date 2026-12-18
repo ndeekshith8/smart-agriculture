@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 function submittedAt(value) {
   return new Date(value).toLocaleString("en-IN", {
@@ -15,6 +15,7 @@ export default function ExpertWorkspace({ user, request, onLogout }) {
   const [guidance, setGuidance] = useState({});
   const [outcomes, setOutcomes] = useState({});
   const [imageUrls, setImageUrls] = useState({});
+  const imageUrlsRef = useRef({});
 
   async function loadCases() {
     setLoading(true);
@@ -33,8 +34,8 @@ export default function ExpertWorkspace({ user, request, onLogout }) {
   }, []);
 
   useEffect(() => {
-    return () => Object.values(imageUrls).forEach((url) => URL.revokeObjectURL(url));
-  }, [imageUrls]);
+    return () => Object.values(imageUrlsRef.current).forEach((url) => URL.revokeObjectURL(url));
+  }, []);
 
   async function viewImage(item) {
     setError("");
@@ -42,7 +43,9 @@ export default function ExpertWorkspace({ user, request, onLogout }) {
       const blob = await request(`/expert/cases/${item.report_id}/image`, { responseType: "blob" });
       setImageUrls((current) => {
         if (current[item.report_id]) URL.revokeObjectURL(current[item.report_id]);
-        return { ...current, [item.report_id]: URL.createObjectURL(blob) };
+        const next = { ...current, [item.report_id]: URL.createObjectURL(blob) };
+        imageUrlsRef.current = next;
+        return next;
       });
     } catch (err) {
       setError(err.message || "The crop photo could not be opened.");
@@ -102,7 +105,7 @@ export default function ExpertWorkspace({ user, request, onLogout }) {
               </div>
               {item.farmer_notes && <div className="expert-farmer-notes"><small>Farmer's observations</small><p>{item.farmer_notes}</p></div>}
               {item.image_available ? <div className="expert-image-actions"><button className="secondary-button" onClick={() => viewImage(item)}>View crop photo</button></div> : <p className="muted">The photo is not available.</p>}
-              {imageUrls[item.report_id] && <div className="disease-image-preview"><img src={imageUrls[item.report_id]} alt={`Crop photo for ${item.crop_name} report`} /><button className="text-button" onClick={() => setImageUrls((current) => {URL.revokeObjectURL(current[item.report_id]);const next={...current};delete next[item.report_id];return next;})}>Close photo</button></div>}
+              {imageUrls[item.report_id] && <div className="disease-image-preview"><img src={imageUrls[item.report_id]} alt={`Crop photo for ${item.crop_name} report`} /><button className="text-button" onClick={() => setImageUrls((current) => {URL.revokeObjectURL(current[item.report_id]);const next={...current};delete next[item.report_id];imageUrlsRef.current=next;return next;})}>Close photo</button></div>}
               {item.expert_guidance && <div className="expert-guidance-card"><strong>Your previous guidance</strong><p>{item.expert_guidance}</p></div>}
               {!completed && <div className="expert-review-form">
                 <label>Guidance for the farmer<textarea rows="4" maxLength="2500" value={guidance[item.report_id] || ""} onChange={(event) => setGuidance((current) => ({ ...current, [item.report_id]: event.target.value }))} placeholder="Share general crop-care steps, what to monitor and when to seek an in-person assessment." /></label>
