@@ -200,6 +200,7 @@ def test_production_weather_rejects_unlicensed_public_endpoint(client, monkeypat
     monkeypatch.setattr(settings, "app_env", "production")
     monkeypatch.setattr(settings, "weather_commercial_license_confirmed", True)
     monkeypatch.setattr(settings, "weather_api_key", "test-key")
+    monkeypatch.setattr(settings, "weather_forecast_url", "https://customer-api.open-meteo.com/v1/forecast")
     response = client.get(
         "/api/v1/weather/locations?name=Bapatla",
         headers={"Authorization": f"Bearer {token}"},
