@@ -28,11 +28,7 @@ Do not commit downloaded image datasets or model weights to Git. Keep local copi
 5. Validate the manifest before training.
 
 ```bash
-python -m ml.prepare_manifest ^
-  --manifest ml/data/manifest.csv ^
-  --dataset-root ml/data/raw ^
-  --commercial-use ^
-  --output ml/data/clean_manifest.csv
+python -m ml.prepare_manifest --manifest ml/data/manifest.csv --dataset-root ml/data/raw --commercial-use --output ml/data/clean_manifest.csv
 ```
 
 Remove `--commercial-use` only for a clearly non-commercial research run. The commercial flag rejects sources that are not cleared for commercial training. A dataset marked `legal_review_required` must not be used in a commercial model until the licence has been reviewed and recorded.
@@ -40,11 +36,7 @@ Remove `--commercial-use` only for a clearly non-commercial research run. The co
 ## Train the baseline
 
 ```bash
-python ml/train_classifier.py ^
-  --manifest ml/data/clean_manifest.csv ^
-  --dataset-root ml/data/raw ^
-  --output ml/checkpoints/mobilenet_v3_small.pt ^
-  --epochs 25
+python ml/train_classifier.py --manifest ml/data/clean_manifest.csv --dataset-root ml/data/raw --output ml/checkpoints/mobilenet_v3_small.pt --epochs 25
 ```
 
 The baseline uses MobileNetV3-Small at 224 × 224 pixels. It saves the best checkpoint based on validation macro F1 and reports test accuracy and macro F1.
@@ -52,12 +44,7 @@ The baseline uses MobileNetV3-Small at 224 × 224 pixels. It saves the best chec
 ## Evaluate and inspect a sample
 
 ```bash
-python ml/evaluate_classifier.py ^
-  --manifest ml/data/clean_manifest.csv ^
-  --dataset-root ml/data/raw ^
-  --checkpoint ml/checkpoints/mobilenet_v3_small.pt ^
-  --split test ^
-  --output ml/runs/evaluation
+python ml/evaluate_classifier.py --manifest ml/data/clean_manifest.csv --dataset-root ml/data/raw --checkpoint ml/checkpoints/mobilenet_v3_small.pt --split test --output ml/runs/evaluation
 
 python ml/predict.py ^
   --image path/to/a/test-image.jpg ^
