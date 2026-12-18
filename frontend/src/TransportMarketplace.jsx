@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LanguageSwitcher, useLanguage } from "./i18n.jsx";
 
 const vehicleTypes = [
   ["tractor_trolley", "Tractor with trolley"],
@@ -23,6 +24,7 @@ function estimateLabel(amount, unit) {
 }
 
 export default function TransportMarketplace({ user, request, onSwitchEquipment, onBack, onLogout }) {
+  const { t } = useLanguage();
   const isOwner = user.role === "owner";
   const [listings, setListings] = useState([]);
   const [bookings, setBookings] = useState([]);
@@ -205,14 +207,14 @@ export default function TransportMarketplace({ user, request, onSwitchEquipment,
     <main className="workspace-shell">
       <header className="app-header">
         <a className="brand" href="/"><span className="brand-icon">SA</span> Smart Agriculture</a>
-        <div className="user-menu"><span>{user.full_name}</span><button className="text-button" onClick={onLogout}>Sign out</button></div>
+        <div className="user-menu"><LanguageSwitcher onChange={(next) => request("/auth/preferences", { method: "PATCH", body: { preferred_language: next } })} /><span>{user.full_name}</span><button className="text-button" onClick={onLogout}>{t("common.signOut")}</button></div>
       </header>
 
       <section className="workspace-heading marketplace-heading">
         <div><p className="eyebrow">{isOwner ? "Owner workspace" : "Farm transport"}</p><h1>{isOwner ? "Manage transport vehicles." : "Move your harvest with confidence."}</h1><p>{isOwner ? "List your vehicle and respond to transport requests." : "Share pickup, destination and load details. The vehicle owner confirms every request."}</p></div>
         <div className="marketplace-heading-actions">
-          <button className="secondary-button" onClick={onSwitchEquipment}>Equipment marketplace</button>
-          {!isOwner && <button className="secondary-button" onClick={onBack}>Back to farm</button>}
+          <button className="secondary-button" onClick={onSwitchEquipment}>{t("marketplace.title")}</button>
+          {!isOwner && <button className="secondary-button" onClick={onBack}>{t("common.backToFarm")}</button>}
           {isOwner && <button className="primary-button" onClick={() => setShowListingForm((value) => !value)}>{showListingForm ? "Close form" : "+ Add vehicle"}</button>}
         </div>
       </section>
