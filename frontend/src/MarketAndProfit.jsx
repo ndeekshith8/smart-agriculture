@@ -18,9 +18,9 @@ function money(value, language = "en") {
   }).format(Number(value));
 }
 
-export default function MarketAndProfit({ user, request, onBack }) {
+export default function MarketAndProfit({ user, request, initialCrop = "", onBack }) {
   const { language, t } = useLanguage();
-  const [filters, setFilters] = useState({ crop_name: "", district: "", state: "" });
+  const [filters, setFilters] = useState({ crop_name: initialCrop, district: "", state: "" });
   const [prices, setPrices] = useState([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -28,7 +28,7 @@ export default function MarketAndProfit({ user, request, onBack }) {
   const [notice, setNotice] = useState("");
   const [calculation, setCalculation] = useState(null);
   const [calculator, setCalculator] = useState({
-    crop_name: "Paddy",
+    crop_name: initialCrop || "Paddy",
     quantity_quintals: "100",
     selling_price_per_quintal: "",
     ...initialCosts,
