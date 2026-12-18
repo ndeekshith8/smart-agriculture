@@ -29,7 +29,7 @@ function dateLabel(value) {
 
 export default function WeatherWorkspace({ user, request, initialPlot, onBack }) {
   const initialQuery = useMemo(() => initialPlot
-    ? [initialPlot.village, initialPlot.mandal, initialPlot.district, initialPlot.state].filter(Boolean).join(", ")
+    ? [initialPlot.village, initialPlot.state].filter(Boolean).join(", ")
     : "", [initialPlot]);
   const [query, setQuery] = useState(initialQuery);
   const [locations, setLocations] = useState([]);
@@ -97,7 +97,7 @@ export default function WeatherWorkspace({ user, request, initialPlot, onBack })
       <section className="work-card weather-search-panel">
         <div><p className="eyebrow">Farm location</p><h2>Choose a location</h2></div>
         <form className="weather-search-form" onSubmit={searchLocations}>
-          <label>Village, mandal or district<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Enter village or district" required minLength={2} maxLength={100} /></label>
+          <label>Village, district or state<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Enter village or district" required minLength={2} maxLength={100} /></label>
           <button className="primary-button" disabled={loadingLocations || query.trim().length < 2}>{loadingLocations ? "Searching..." : "Find location"}</button>
         </form>
         {locations.length > 0 && <div className="weather-location-results">
