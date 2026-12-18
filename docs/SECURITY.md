@@ -1,0 +1,46 @@
+# Security Requirements
+
+Security is part of each feature, not a final checklist item.
+
+## Identity and access
+
+- Store passwords with a modern password hashing algorithm; never store plain-text passwords.
+- Expire OTPs and limit attempts and resends.
+- Use secure, revocable sessions and protect account recovery.
+- Enforce role and record-level permissions in the backend on every protected operation.
+- Require multi-factor authentication for administrator accounts before production use.
+
+## Personal information
+
+- Do not show farmer phone numbers or precise farm coordinates in public listings.
+- Share contact information only when a booking is accepted and the relevant user has agreed.
+- Keep crop images and consultation records private.
+- Collect only information needed for the feature.
+
+## API and database
+
+- Validate all request data.
+- Use parameterized database operations and least-privilege database credentials.
+- Apply rate limits to authentication, uploads and booking operations.
+- Use HTTPS in deployed environments and restrict allowed web origins.
+- Keep secrets out of source control.
+- Back up the database and test restoration.
+
+## Uploads
+
+- Allow only approved file types and inspect actual file content.
+- Apply file-size and image-dimension limits.
+- Strip image metadata such as embedded GPS coordinates.
+- Store uploads privately and issue short-lived access links only after authorization.
+- Use malware scanning where the deployment environment supports it.
+
+## Booking integrity
+
+- Use database transactions and atomic state transitions.
+- Require idempotency keys for booking creation.
+- Verify ownership and permissions before accepting, rejecting or cancelling a request.
+- Record important state changes for review.
+
+## Release rule
+
+Do not deploy with unresolved critical security issues. A checklist or automated scan does not prove that an application is secure; test the actual workflows and review the results.
