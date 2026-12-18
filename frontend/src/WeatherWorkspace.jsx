@@ -29,11 +29,11 @@ function dateLabel(value, language) {
   });
 }
 
-export default function WeatherWorkspace({ user, request, initialPlot, onBack }) {
+export default function WeatherWorkspace({ user, request, initialPlot, initialSearch = "", onBack }) {
   const { language, t } = useLanguage();
-  const initialQuery = useMemo(() => initialPlot
+  const initialQuery = useMemo(() => initialSearch || (initialPlot
     ? [initialPlot.village, initialPlot.state].filter(Boolean).join(", ")
-    : "", [initialPlot]);
+    : ""), [initialPlot, initialSearch]);
   const [query, setQuery] = useState(initialQuery);
   const [locations, setLocations] = useState([]);
   const [selectedLocation, setSelectedLocation] = useState(null);
