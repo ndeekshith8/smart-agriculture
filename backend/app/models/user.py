@@ -36,7 +36,7 @@ class User(Base):
 
     farmer_profile: Mapped["FarmerProfile | None"] = relationship(back_populates="user", uselist=False)
     owner_profile: Mapped["OwnerProfile | None"] = relationship(back_populates="user", uselist=False, foreign_keys="OwnerProfile.user_id")
-    expert_profile: Mapped["AgriculturalExpertProfile | None"] = relationship(back_populates="user", uselist=False)
+    expert_profile: Mapped["AgriculturalExpertProfile | None"] = relationship(back_populates="user", uselist=False, foreign_keys="AgriculturalExpertProfile.user_id")
     plots: Mapped[list["Plot"]] = relationship(back_populates="farmer", cascade="all, delete-orphan")
 
 
@@ -113,4 +113,4 @@ class AgriculturalExpertProfile(Base):
     )
     verification_status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
     verification_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    user: Mapped[User] = relationship(back_populates="expert_profile")
+    user: Mapped[User] = relationship(back_populates="expert_profile", foreign_keys=[user_id])
