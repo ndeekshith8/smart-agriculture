@@ -19,9 +19,11 @@ function findCrop(text) {
 }
 
 function findLocation(text) {
-  return text
+  const cleaned = text
     .replace(/weather|forecast|వాతావరణం|వర్షం|मौसम|बारिश/gi, "")
     .replace(/^(show|open|check|చూపించు|చూడండి|दिखाएँ|बताएँ)\s+/i, "")
+    .trim();
+  return cleaned
     .replace(/^(?:in|near|at|లో|దగ్గర|में|के पास)\s+/i, "")
     .replace(/(?:లో|में|के पास|का)$/i, "")
     .trim();
