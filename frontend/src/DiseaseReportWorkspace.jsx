@@ -119,6 +119,7 @@ export default function DiseaseReportWorkspace({ user, request, cropCycles, onBa
           <label>What did you notice? <span className="optional">(optional)</span>
             <textarea name="farmer_notes" rows="3" maxLength="1000" placeholder="For example: yellow spots on the lower leaves." />
           </label>
+          <label className="expert-consent-label"><input type="checkbox" name="consent_to_expert_review" /> I agree to share this photo, my notes and the crop location shown in my farm record with a verified agricultural expert for review. This is optional.</label>
           <div className="form-actions"><button className="primary-button" disabled={busy}>{busy ? "Saving report..." : "Submit crop report"}</button></div>
         </form> : <div className="empty-state"><h3>Add a crop record first</h3><p>Choose the crop you are growing in your farm workspace before submitting a crop issue report.</p><button className="secondary-button" onClick={onBack}>Back to farm</button></div>}
         <p className="disease-disclaimer">This first version securely stores your photo and report. It does not identify diseases or recommend pesticides. For urgent crop damage, contact a qualified agricultural expert or your local agriculture office.</p>
@@ -134,6 +135,8 @@ export default function DiseaseReportWorkspace({ user, request, cropCycles, onBa
               <span>{report.image_available ? "Private photo saved" : "Photo unavailable"}</span>
               <button className="text-button" disabled={!report.image_available} onClick={() => viewImage(report)}>View photo</button>
             </div>
+            {report.consent_to_expert_review && <p className="disease-ai-status">You agreed to share this report with a verified agricultural expert. Assignment may still be pending.</p>}
+            {report.expert_guidance && <div className="expert-guidance-card"><strong>Expert guidance{report.expert_name ? ` · ${report.expert_name}` : ""}</strong><p>{report.expert_guidance}</p></div>}
             <p className="disease-ai-status">Automated assessment: not configured. No diagnosis has been made.</p>
             {selectedReport === report.id && imageUrl && <div className="disease-image-preview"><img src={imageUrl} alt="Uploaded crop report" /><button className="text-button" onClick={() => {URL.revokeObjectURL(imageUrl);setImageUrl("");setSelectedReport("");}}>Close photo</button></div>}
           </article>)}
