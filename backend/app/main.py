@@ -8,6 +8,7 @@ from app.auth.router import router as auth_router
 from app.core.config import settings
 from app.db import check_database_connection
 from app.disease.router import router as disease_router
+from app.experts.router import router as expert_router
 from app.farms.router import router as farmer_router
 from app.market.router import router as market_router
 from app.marketplace.router import router as marketplace_router
@@ -36,6 +37,7 @@ app.include_router(transport_router, prefix=settings.api_v1_prefix)
 app.include_router(market_router, prefix=settings.api_v1_prefix)
 app.include_router(weather_router, prefix=settings.api_v1_prefix)
 app.include_router(disease_router, prefix=settings.api_v1_prefix)
+app.include_router(expert_router, prefix=settings.api_v1_prefix)
 
 
 @app.get("/", tags=["General"])
