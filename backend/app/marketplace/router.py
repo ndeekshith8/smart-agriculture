@@ -1,8 +1,8 @@
 from datetime import date
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user, require_roles
@@ -41,6 +41,28 @@ def _booking_response(booking: EquipmentBooking) -> BookingResponse:
     )
 
 
+def _existing_idempotent_booking(
+    db: Session, farmer_id: UUID, key: str, listing_id: UUID, payload: BookingCreate
+) -> EquipmentBooking | None:
+    existing = db.scalar(select(EquipmentBooking).where(
+        EquipmentBooking.farmer_id == farmer_id,
+        EquipmentBooking.idempotency_key == key,
+    ))
+    if existing is None:
+        return None
+    if (
+        existing.listing_id != listing_id
+        or existing.start_date != payload.start_date
+        or existing.end_date != payload.end_date
+        or existing.notes != payload.notes
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="This idempotency key was already used for a different booking request.",
+        )
+    return existing
+
+
 @router.get("/listings", response_model=list[ListingResponse])
 def search_listings(
     category: str | None = None,
@@ -49,13 +71,17 @@ def search_listings(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("farmer")),
 ):
-    query = select(EquipmentListing).where(EquipmentListing.status == "active")
+    query = (
+        select(EquipmentListing)
+        .join(User, EquipmentListing.owner_id == User.id)
+        .where(EquipmentListing.status == "active", User.account_status == "active")
+    )
     if category:
         query = query.where(EquipmentListing.category == category)
     if district:
-        query = query.where(EquipmentListing.service_district.ilike(district.strip()))
+        query = query.where(func.lower(EquipmentListing.service_district) == district.strip().lower())
     if state:
-        query = query.where(EquipmentListing.service_state.ilike(state.strip()))
+        query = query.where(func.lower(EquipmentListing.service_state) == state.strip().lower())
     return list(db.scalars(query.order_by(EquipmentListing.created_at.desc()).limit(100)).all())
 
 
@@ -109,26 +135,48 @@ def update_listing(
     return listing
 
 
-@router.post("/listings/{listing_id}/bookings", response_model=BookingResponse,
-             status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/listings/{listing_id}/bookings",
+    response_model=BookingResponse,
+    status_code=status.HTTP_201_CREATED,
+)
 def request_booking(
     listing_id: UUID,
     payload: BookingCreate,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=16, max_length=80),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("farmer")),
 ):
-    # Locking the listing serializes booking decisions for the same asset in PostgreSQL.
+    existing = _existing_idempotent_booking(
+        db, current_user.id, idempotency_key, listing_id, payload
+    )
+    if existing is not None:
+        return _booking_response(existing)
+
+    # A row lock serializes requests for the same listing on PostgreSQL.
     listing = db.scalar(select(EquipmentListing).where(
         EquipmentListing.id == listing_id
     ).with_for_update())
     if listing is None or listing.status != "active":
         raise HTTPException(status_code=404, detail="This listing is not available.")
+    owner = db.get(User, listing.owner_id)
+    if owner is None or owner.account_status != "active":
+        raise HTTPException(status_code=404, detail="This listing is not available.")
     if listing.owner_id == current_user.id:
         raise HTTPException(status_code=400, detail="You cannot book your own listing.")
+
+    # Check again after obtaining the listing lock to handle concurrent retries safely.
+    existing = _existing_idempotent_booking(
+        db, current_user.id, idempotency_key, listing_id, payload
+    )
+    if existing is not None:
+        return _booking_response(existing)
+
     booking = EquipmentBooking(
         listing_id=listing.id,
         farmer_id=current_user.id,
         owner_id=listing.owner_id,
+        idempotency_key=idempotency_key,
         **payload.model_dump(),
     )
     db.add(booking)
