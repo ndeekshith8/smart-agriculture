@@ -22,10 +22,11 @@ function priceLabel(amount, unit) {
   return `${value} ${label.replace("per ", "/")}`;
 }
 
-export default function Marketplace({ user, request, onBack, onLogout }) {
+export default function Marketplace({ user, request, initialTransport = false, onBack, onLogout }) {
   const { t } = useLanguage();
   const isOwner = user.role === "owner";
-  const [showTransport, setShowTransport] = useState(false);
+  const [showTransport, setShowTransport] = useState(initialTransport);
+  useEffect(() => { setShowTransport(initialTransport); }, [initialTransport]);
   const [listings, setListings] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [filters, setFilters] = useState({ category: "", district: "", state: "" });
