@@ -50,12 +50,15 @@ class ExpertApplicationAdminResponse(BaseModel):
 
 class ExpertApplicationDecision(BaseModel):
     decision: Literal["approve", "reject"]
+    credentials_reviewed: bool = False
     expires_on: date | None = None
     note: str | None = Field(default=None, max_length=500)
 
     @model_validator(mode="after")
     def validate_approval(self):
         if self.decision == "approve":
+            if not self.credentials_reviewed:
+                raise ValueError("Confirm that original expert credentials have been reviewed before approval.")
             if self.expires_on is None:
                 raise ValueError("Set an expiry date when approving an expert.")
             if self.expires_on <= date.today():
