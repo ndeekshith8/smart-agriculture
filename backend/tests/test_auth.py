@@ -84,7 +84,8 @@ def test_me_requires_authentication(client):
 
 
 def test_farmer_can_update_and_retrieve_preferred_language(client):
-    token = register_farmer(client)
+    registration = client.post("/api/v1/auth/register", json=payload())
+    token = registration.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
     updated = client.patch(
         "/api/v1/auth/preferences",
