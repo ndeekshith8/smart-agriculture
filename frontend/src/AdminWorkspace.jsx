@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
 
+function today() {
+  const date = new Date();
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
 function defaultExpiry() {
   const date = new Date();
   date.setDate(date.getDate() + 365);
@@ -98,7 +103,7 @@ export default function AdminWorkspace({ user, request, onLogout }) {
                 </div>
                 <label className="admin-note-label">Review note <span className="optional">(optional)</span><input value={notes[application.owner_id] || ""} onChange={(event) => setNotes((current) => ({ ...current, [application.owner_id]: event.target.value }))} maxLength="500" placeholder="Add a note for the applicant" /></label>
                 <div className="admin-decision-row">
-                  <label>Verification valid until<input type="date" min={defaultExpiry()} value={expiryDates[application.owner_id] || ""} onChange={(event) => setExpiryDates((current) => ({ ...current, [application.owner_id]: event.target.value }))} /></label>
+                  <label>Verification valid until<input type="date" min={today()} value={expiryDates[application.owner_id] || ""} onChange={(event) => setExpiryDates((current) => ({ ...current, [application.owner_id]: event.target.value }))} /></label>
                   <div className="admin-decision-buttons">
                     <button className="secondary-button" disabled={busyId === application.owner_id} onClick={() => decide(application, "reject")}>Reject</button>
                     <button className="primary-button" disabled={busyId === application.owner_id || !expiryDates[application.owner_id]} onClick={() => decide(application, "approve")}>{busyId === application.owner_id ? "Saving..." : "Approve owner"}</button>
