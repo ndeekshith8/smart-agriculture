@@ -61,7 +61,6 @@ export default function App() {
     sessionStorage.setItem("sa_access_token", session.access_token);
     sessionStorage.setItem("sa_refresh_token", session.refresh_token);
     setUser(session.user);
-    setShowMarketplace(session.user.role === "owner");
   }
 
   function clearSession() {
@@ -169,6 +168,7 @@ export default function App() {
       const session = await apiRequest(authMode === "register" ? "/auth/register" : "/auth/login",
         { method: "POST", body });
       saveSession(session);
+      setShowMarketplace(session.user.role === "owner");
       await loadWorkspace(session.access_token, session.user);
     } catch (err) {
       setError(err.message);
