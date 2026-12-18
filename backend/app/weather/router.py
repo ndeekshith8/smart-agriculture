@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 import httpx
@@ -132,6 +132,9 @@ def get_weather_forecast(
 
     try:
         current_time = datetime.fromisoformat(current["time"])
+        if current_time.tzinfo is None:
+            offset = int(data.get("utc_offset_seconds", 0))
+            current_time = current_time.replace(tzinfo=timezone(timedelta(seconds=offset)))
         current_weather = CurrentWeather(
             time=current_time,
             temperature_c=float(current["temperature_2m"]),
