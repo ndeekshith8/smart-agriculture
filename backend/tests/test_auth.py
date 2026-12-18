@@ -81,3 +81,28 @@ def test_logout_revokes_refresh_session(client):
 
 def test_me_requires_authentication(client):
     assert client.get("/api/v1/auth/me").status_code == 401
+
+
+def test_farmer_can_update_and_retrieve_preferred_language(client):
+    token = register_farmer(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    updated = client.patch(
+        "/api/v1/auth/preferences",
+        json={"preferred_language": "hi"},
+        headers=headers,
+    )
+    profile = client.get("/api/v1/auth/me", headers=headers)
+    assert updated.status_code == 200
+    assert updated.json()["preferred_language"] == "hi"
+    assert profile.status_code == 200
+    assert profile.json()["preferred_language"] == "hi"
+
+
+def test_language_preference_rejects_unsupported_language(client):
+    token = register_farmer(client)
+    response = client.patch(
+        "/api/v1/auth/preferences",
+        json={"preferred_language": "ta"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 422
