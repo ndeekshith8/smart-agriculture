@@ -94,13 +94,14 @@ def test_weather_location_search_returns_indian_locations(client, monkeypatch):
 
     monkeypatch.setattr("app.weather.router.httpx.get", fake_get)
     response = client.get(
-        "/api/v1/weather/locations?name=Bapatla",
+        "/api/v1/weather/locations?name=Bapatla%2C%20Bapatla%2C%20Guntur%2C%20Andhra%20Pradesh",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 200
     assert len(response.json()["results"]) == 1
     assert response.json()["results"][0]["name"] == "Bapatla"
     assert calls[0][1]["countryCode"] == "IN"
+    assert calls[0][1]["name"] == "Bapatla, Andhra Pradesh"
 
 
 def test_weather_forecast_returns_current_and_seven_day_data(client, monkeypatch):
