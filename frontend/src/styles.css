@@ -232,3 +232,19 @@ input:focus, select:focus { border-color: #6c9876; box-shadow: 0 0 0 3px rgba(80
   .price-record-heading, .price-record-footer { align-items: flex-start; flex-direction: column; }
   .price-values strong { font-size: 12px; }
 }
+
+.admin-section-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.admin-price-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin-top: 17px; }
+.admin-price-form label { display: grid; gap: 7px; color: #3c5043; font-size: 11px; font-weight: 600; }
+.admin-price-form .admin-price-notes, .admin-price-form .form-actions { grid-column: 1 / -1; }
+.admin-price-list { display: grid; gap: 9px; margin-top: 16px; }
+.admin-price-card { display: grid; grid-template-columns: 1.2fr 1fr auto; align-items: center; gap: 15px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.admin-price-card strong { font-size: 11px; }
+.admin-price-card p { margin: 4px 0; color: var(--muted); font-size: 10px; }
+.admin-price-card small { color: #87948b; font-size: 9px; }
+.admin-price-values { display: flex; flex-direction: column; gap: 4px; color: #3c5043; font-size: 9px; }
+@media (max-width: 600px) {
+  .admin-price-form { grid-template-columns: 1fr; }
+  .admin-price-form .admin-price-notes, .admin-price-form .form-actions { grid-column: auto; }
+  .admin-price-card { grid-template-columns: 1fr; align-items: start; }
+}
