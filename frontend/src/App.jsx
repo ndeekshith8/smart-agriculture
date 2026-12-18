@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Marketplace from "./Marketplace.jsx";
 import AdminWorkspace from "./AdminWorkspace.jsx";
 import MarketAndProfit from "./MarketAndProfit.jsx";
+import WeatherWorkspace from "./WeatherWorkspace.jsx";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 const soilOptions = [
@@ -57,6 +58,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [showMarketplace, setShowMarketplace] = useState(false);
   const [showMarket, setShowMarket] = useState(false);
+  const [showWeather, setShowWeather] = useState(false);
 
   function saveSession(session) {
     setAccessToken(session.access_token);
@@ -72,6 +74,7 @@ export default function App() {
     setUser(null);
     setShowMarketplace(false);
     setShowMarket(false);
+    setShowWeather(false);
     setPlots([]);
     setActivePlot(null);
     setCropCycles([]);
@@ -346,6 +349,10 @@ export default function App() {
     );
   }
 
+  if (showWeather && user.role === "farmer") {
+    return <WeatherWorkspace user={user} request={authenticatedRequest} initialPlot={activePlot} onBack={() => setShowWeather(false)} />;
+  }
+
   if (showMarket && user.role === "farmer") {
     return <MarketAndProfit user={user} request={authenticatedRequest} onBack={() => setShowMarket(false)} />;
   }
@@ -362,7 +369,7 @@ export default function App() {
     <main className="workspace-shell">
       <header className="app-header">
         <a className="brand" href="/"><span className="brand-icon">SA</span> Smart Agriculture</a>
-        <div className="user-menu">{user.role === "farmer" && <><button className="text-button" onClick={() => setShowMarket(true)}>Market & profit</button><button className="text-button" onClick={() => setShowMarketplace(true)}>Equipment marketplace</button></>}<span>{user.full_name}</span><button className="text-button" onClick={handleLogout}>Sign out</button></div>
+        <div className="user-menu">{user.role === "farmer" && <><button className="text-button" onClick={() => setShowWeather(true)}>Weather</button><button className="text-button" onClick={() => setShowMarket(true)}>Market & profit</button><button className="text-button" onClick={() => setShowMarketplace(true)}>Equipment marketplace</button></>}<span>{user.full_name}</span><button className="text-button" onClick={handleLogout}>Sign out</button></div>
       </header>
       <section className="workspace-heading">
         <div><p className="eyebrow">Farmer workspace</p><h1>Your farm, your progress.</h1><p>Start with your field details. You can add more farms whenever you need.</p></div>
