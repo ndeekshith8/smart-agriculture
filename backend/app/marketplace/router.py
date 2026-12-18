@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
@@ -11,7 +11,7 @@ from app.marketplace.schemas import (
     BookingCreate, BookingDecision, BookingResponse, ListingCreate,
     ListingResponse, ListingUpdate,
 )
-from app.models import EquipmentBooking, EquipmentListing, User
+from app.models import EquipmentBooking, EquipmentListing, OwnerProfile, User
 
 router = APIRouter(prefix="/marketplace", tags=["Equipment marketplace"])
 
@@ -23,6 +23,24 @@ def _owned_listing(db: Session, listing_id: UUID, owner_id: UUID) -> EquipmentLi
     if listing is None:
         raise HTTPException(status_code=404, detail="Listing not found.")
     return listing
+
+
+def _require_verified_owner(db: Session, owner_id: UUID) -> OwnerProfile:
+    profile = db.get(OwnerProfile, owner_id)
+    expiry = profile.verification_expires_at if profile else None
+    if expiry and expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+    if (
+        profile is None
+        or profile.verification_status != "verified"
+        or expiry is None
+        or expiry <= datetime.now(timezone.utc)
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="An approved, current owner verification is required for this action.",
+        )
+    return profile
 
 
 def _booking_response(booking: EquipmentBooking) -> BookingResponse:
@@ -71,10 +89,17 @@ def search_listings(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("farmer")),
 ):
+    now = datetime.now(timezone.utc)
     query = (
         select(EquipmentListing)
         .join(User, EquipmentListing.owner_id == User.id)
-        .where(EquipmentListing.status == "active", User.account_status == "active")
+        .join(OwnerProfile, OwnerProfile.user_id == User.id)
+        .where(
+            EquipmentListing.status == "active",
+            User.account_status == "active",
+            OwnerProfile.verification_status == "verified",
+            OwnerProfile.verification_expires_at > now,
+        )
     )
     if category:
         query = query.where(EquipmentListing.category == category)
@@ -101,6 +126,7 @@ def create_listing(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("owner")),
 ):
+    _require_verified_owner(db, current_user.id)
     listing = EquipmentListing(owner_id=current_user.id, **payload.model_dump())
     db.add(listing)
     db.commit()
@@ -117,6 +143,8 @@ def update_listing(
 ):
     listing = _owned_listing(db, listing_id, current_user.id)
     changes = payload.model_dump(exclude_unset=True)
+    if changes.get("status") == "active":
+        _require_verified_owner(db, current_user.id)
     if changes.get("status") in {"paused", "unavailable"}:
         active_booking = db.scalar(select(EquipmentBooking.id).where(
             EquipmentBooking.listing_id == listing.id,
@@ -147,17 +175,13 @@ def request_booking(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("farmer")),
 ):
-    # Serialize booking requests from this farmer so a reused key cannot race
-    # against a request for a different listing.
     db.scalar(select(User).where(User.id == current_user.id).with_for_update())
-
     existing = _existing_idempotent_booking(
         db, current_user.id, idempotency_key, listing_id, payload
     )
     if existing is not None:
         return _booking_response(existing)
 
-    # A row lock serializes requests for the same listing on PostgreSQL.
     listing = db.scalar(select(EquipmentListing).where(
         EquipmentListing.id == listing_id
     ).with_for_update())
@@ -166,10 +190,10 @@ def request_booking(
     owner = db.get(User, listing.owner_id)
     if owner is None or owner.account_status != "active":
         raise HTTPException(status_code=404, detail="This listing is not available.")
+    _require_verified_owner(db, listing.owner_id)
     if listing.owner_id == current_user.id:
         raise HTTPException(status_code=400, detail="You cannot book your own listing.")
 
-    # Check again after obtaining the listing lock to handle concurrent retries safely.
     existing = _existing_idempotent_booking(
         db, current_user.id, idempotency_key, listing_id, payload
     )
@@ -221,6 +245,7 @@ def decide_booking(
         raise HTTPException(status_code=409, detail="This booking request has already been handled.")
 
     if payload.decision == "accept":
+        _require_verified_owner(db, current_user.id)
         listing = db.scalar(select(EquipmentListing).where(
             EquipmentListing.id == booking.listing_id
         ).with_for_update())
