@@ -1,24 +1,47 @@
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
+
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+
 from app.auth.dependencies import get_current_user
-from app.auth.schemas import LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserResponse
-from app.core.security import create_access_token, create_refresh_token, decode_token, hash_password, verify_password
+from app.auth.schemas import (
+    LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserResponse,
+)
+from app.core.security import (
+    create_access_token, create_refresh_token, decode_token, hash_password, verify_password,
+)
 from app.db import get_db
-from app.models import AuthSession, FarmerProfile, User
+from app.models import AuthSession, FarmerProfile, OwnerProfile, User
+from app.owners.schemas import (
+    OwnerApplicationResponse, OwnerApplicationStatusResponse, OwnerRegisterRequest,
+)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
+
 def _user_response(user: User) -> UserResponse:
-    return UserResponse(id=str(user.id), full_name=user.full_name,
-        phone_number=user.phone_number, email=user.email, role=user.role,
-        account_status=user.account_status, is_phone_verified=user.is_phone_verified,
+    if user.farmer_profile:
+        language = user.farmer_profile.preferred_language
+    elif user.owner_profile:
+        language = user.owner_profile.preferred_language
+    else:
+        language = "te"
+    return UserResponse(
+        id=str(user.id),
+        full_name=user.full_name,
+        phone_number=user.phone_number,
+        email=user.email,
+        role=user.role,
+        account_status=user.account_status,
+        is_phone_verified=user.is_phone_verified,
         is_email_verified=user.is_email_verified,
-        preferred_language=user.farmer_profile.preferred_language if user.farmer_profile else "te")
+        preferred_language=language,
+    )
+
 
 def _issue_tokens(db: Session, user: User) -> TokenResponse:
     session_id = uuid4()
@@ -26,8 +49,13 @@ def _issue_tokens(db: Session, user: User) -> TokenResponse:
     refresh_token, expires_at = create_refresh_token(user.id, session_id)
     db.add(AuthSession(id=session_id, user_id=user.id, expires_at=expires_at))
     db.flush()
-    return TokenResponse(access_token=access_token, refresh_token=refresh_token,
-        expires_in=expires_in, user=_user_response(user))
+    return TokenResponse(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        expires_in=expires_in,
+        user=_user_response(user),
+    )
+
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
@@ -38,12 +66,20 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         conditions.append(User.email == str(payload.email).lower())
     if db.scalar(select(User).where(or_(*conditions))):
         raise HTTPException(status_code=409, detail="An account already exists with these details.")
-    user = User(full_name=payload.full_name, phone_number=payload.phone_number,
+    user = User(
+        full_name=payload.full_name,
+        phone_number=payload.phone_number,
         email=str(payload.email).lower() if payload.email else None,
-        password_hash=hash_password(payload.password), role="farmer", account_status="active",
-        is_phone_verified=False, is_email_verified=False)
-    user.farmer_profile = FarmerProfile(preferred_language=payload.preferred_language,
-        consent_to_terms_at=datetime.now(timezone.utc))
+        password_hash=hash_password(payload.password),
+        role="farmer",
+        account_status="active",
+        is_phone_verified=False,
+        is_email_verified=False,
+    )
+    user.farmer_profile = FarmerProfile(
+        preferred_language=payload.preferred_language,
+        consent_to_terms_at=datetime.now(timezone.utc),
+    )
     db.add(user)
     try:
         db.flush()
@@ -54,18 +90,116 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=409, detail="An account already exists with these details.")
     return response
 
+
+@router.post(
+    "/register-owner",
+    response_model=OwnerApplicationResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def register_owner(payload: OwnerRegisterRequest, db: Session = Depends(get_db)):
+    conditions = [User.phone_number == payload.phone_number]
+    if payload.email:
+        conditions.append(User.email == str(payload.email).lower())
+    if db.scalar(select(User).where(or_(*conditions))):
+        raise HTTPException(status_code=409, detail="An account already exists with these details.")
+
+    user = User(
+        full_name=payload.full_name,
+        phone_number=payload.phone_number,
+        email=str(payload.email).lower() if payload.email else None,
+        password_hash=hash_password(payload.password),
+        role="owner",
+        account_status="pending",
+        is_phone_verified=False,
+        is_email_verified=False,
+    )
+    user.owner_profile = OwnerProfile(
+        business_name=payload.business_name,
+        owner_type=payload.owner_type,
+        registration_reference=payload.registration_reference,
+        service_village=payload.service_village,
+        service_mandal=payload.service_mandal,
+        service_district=payload.service_district,
+        service_state=payload.service_state,
+        preferred_language=payload.preferred_language,
+        consent_to_terms_at=datetime.now(timezone.utc),
+        verification_status="pending",
+    )
+    db.add(user)
+    try:
+        db.commit()
+        db.refresh(user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="An account already exists with these details.")
+    return OwnerApplicationResponse(
+        user_id=user.id,
+        account_status=user.account_status,
+        verification_status=user.owner_profile.verification_status,
+        message="Your owner application has been received. You can sign in after it is approved.",
+    )
+
+
+@router.post("/owner-application/status", response_model=OwnerApplicationStatusResponse)
+def owner_application_status(payload: LoginRequest, db: Session = Depends(get_db)):
+    identifier = payload.identifier.strip()
+    user = db.scalar(select(User).where(or_(
+        User.email == identifier.lower(),
+        User.phone_number == identifier,
+    )))
+    if (
+        user is None
+        or user.role != "owner"
+        or user.password_hash is None
+        or not verify_password(payload.password, user.password_hash)
+    ):
+        raise HTTPException(status_code=401, detail="The application details are incorrect.")
+
+    profile = db.get(OwnerProfile, user.id)
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Owner application not found.")
+    messages = {
+        "pending": "Your application is awaiting review. You can sign in after approval.",
+        "verified": "Your owner application is approved. You can sign in now.",
+        "rejected": "Your application was not approved. Please contact support for next steps.",
+        "expired": "Your owner verification has expired. Contact support to renew it.",
+        "revoked": "Your owner verification is no longer active. Contact support for next steps.",
+    }
+    return OwnerApplicationStatusResponse(
+        user_id=user.id,
+        account_status=user.account_status,
+        verification_status=profile.verification_status,
+        reviewed_at=profile.reviewed_at,
+        verification_expires_at=profile.verification_expires_at,
+        verification_note=profile.verification_note,
+        message=messages[profile.verification_status],
+    )
+
+
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
     identifier = payload.identifier.strip()
-    user = db.scalar(select(User).where(or_(User.email == identifier.lower(),
-        User.phone_number == identifier)))
+    user = db.scalar(select(User).where(or_(
+        User.email == identifier.lower(),
+        User.phone_number == identifier,
+    )))
     if user is None or user.password_hash is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="The login details are incorrect.")
     if user.account_status != "active":
-        raise HTTPException(status_code=403, detail="This account is not currently active.")
+        if user.role == "owner" and user.owner_profile:
+            if user.owner_profile.verification_status == "pending":
+                detail = "Your owner application is awaiting review. You can sign in after approval."
+            elif user.owner_profile.verification_status == "rejected":
+                detail = "Your owner application was not approved. Please contact support."
+            else:
+                detail = "Your owner account is not currently active."
+        else:
+            detail = "This account is not currently active."
+        raise HTTPException(status_code=403, detail=detail)
     response = _issue_tokens(db, user)
     db.commit()
     return response
+
 
 @router.post("/refresh", response_model=TokenResponse)
 def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
@@ -91,9 +225,13 @@ def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
     db.commit()
     return response
 
+
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(payload: RefreshRequest, current_user: User = Depends(get_current_user),
-           db: Session = Depends(get_db)):
+def logout(
+    payload: RefreshRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     try:
         claims = decode_token(payload.refresh_token, "refresh")
         session_id = UUID(claims["jti"])
@@ -104,6 +242,7 @@ def logout(payload: RefreshRequest, current_user: User = Depends(get_current_use
         auth_session.revoked_at = datetime.now(timezone.utc)
         db.commit()
     return None
+
 
 @router.get("/me", response_model=UserResponse)
 def me(current_user: User = Depends(get_current_user)):
