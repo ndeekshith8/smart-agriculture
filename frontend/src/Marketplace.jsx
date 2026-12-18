@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import TransportMarketplace from "./TransportMarketplace.jsx";
 
 const categories = [
   ["tractor", "Tractor"], ["rotavator", "Rotavator"], ["tiller", "Tiller"],
@@ -22,6 +23,7 @@ function priceLabel(amount, unit) {
 
 export default function Marketplace({ user, request, onBack, onLogout }) {
   const isOwner = user.role === "owner";
+  const [showTransport, setShowTransport] = useState(false);
   const [listings, setListings] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [filters, setFilters] = useState({ category: "", district: "", state: "" });
@@ -185,6 +187,10 @@ export default function Marketplace({ user, request, onBack, onLogout }) {
     }
   }
 
+  if (showTransport) {
+    return <TransportMarketplace user={user} request={request} onSwitchEquipment={() => setShowTransport(false)} onBack={onBack} onLogout={onLogout} />;
+  }
+
   return (
     <main className="workspace-shell">
       <header className="app-header">
@@ -204,6 +210,7 @@ export default function Marketplace({ user, request, onBack, onLogout }) {
             : "Compare equipment and send a request. The owner confirms every booking."}</p>
         </div>
         <div className="marketplace-heading-actions">
+          <button className="secondary-button" onClick={() => setShowTransport(true)}>Transport services</button>
           {!isOwner && <button className="secondary-button" onClick={onBack}>Back to farm</button>}
           {isOwner && <button className="primary-button" onClick={() => setShowListingForm((value) => !value)}>
             {showListingForm ? "Close form" : "+ Add equipment"}
