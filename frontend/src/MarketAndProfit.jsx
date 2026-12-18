@@ -19,7 +19,7 @@ function money(value, language = "en") {
 }
 
 export default function MarketAndProfit({ user, request, onBack }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [filters, setFilters] = useState({ crop_name: "", district: "", state: "" });
   const [prices, setPrices] = useState([]);
   const [loading, setLoading] = useState(false);
