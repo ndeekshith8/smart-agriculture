@@ -25,6 +25,12 @@ function money(value) {
 export default function AdminWorkspace({ user, request, onLogout }) {
   const [applications, setApplications] = useState([]);
   const [marketPrices, setMarketPrices] = useState([]);
+  const [expertApplications, setExpertApplications] = useState([]);
+  const [verifiedExperts, setVerifiedExperts] = useState([]);
+  const [diseaseReports, setDiseaseReports] = useState([]);
+  const [expertExpiryDates, setExpertExpiryDates] = useState({});
+  const [expertNotes, setExpertNotes] = useState({});
+  const [selectedExperts, setSelectedExperts] = useState({});
   const [expiryDates, setExpiryDates] = useState({});
   const [notes, setNotes] = useState({});
   const [showPriceForm, setShowPriceForm] = useState(false);
@@ -37,16 +43,29 @@ export default function AdminWorkspace({ user, request, onLogout }) {
     setLoading(true);
     setError("");
     try {
-      const [pending, prices] = await Promise.all([
+      const [pending, prices, pendingExperts, activeExperts, reports] = await Promise.all([
         request("/admin/owner-applications"),
         request("/admin/market-prices"),
+        request("/admin/expert-applications"),
+        request("/admin/verified-experts"),
+        request("/admin/disease-reports"),
       ]);
       setApplications(pending);
       setMarketPrices(prices);
+      setExpertApplications(pendingExperts);
+      setVerifiedExperts(activeExperts);
+      setDiseaseReports(reports);
       setExpiryDates((current) => {
         const next = { ...current };
         pending.forEach((item) => {
           if (!next[item.owner_id]) next[item.owner_id] = defaultExpiry();
+        });
+        return next;
+      });
+      setExpertExpiryDates((current) => {
+        const next = { ...current };
+        pendingExperts.forEach((item) => {
+          if (!next[item.expert_id]) next[item.expert_id] = defaultExpiry();
         });
         return next;
       });
@@ -81,6 +100,57 @@ export default function AdminWorkspace({ user, request, onLogout }) {
       await loadApplications();
     } catch (err) {
       setError(err.message || "The application could not be updated.");
+    } finally {
+      setBusyId("");
+    }
+  }
+
+
+
+  async function decideExpert(application, decision) {
+    const busyKey = `expert-${application.expert_id}`;
+    setBusyId(busyKey);
+    setError("");
+    setNotice("");
+    try {
+      await request(`/admin/expert-applications/${application.expert_id}/decision`, {
+        method: "POST",
+        body: {
+          decision,
+          note: expertNotes[application.expert_id] || null,
+          ...(decision === "approve" ? { expires_on: expertExpiryDates[application.expert_id] } : {}),
+        },
+      });
+      setNotice(decision === "approve"
+        ? `Approved the expert application from ${application.full_name}.`
+        : `Rejected the expert application from ${application.full_name}.`);
+      await loadApplications();
+    } catch (err) {
+      setError(err.message || "The expert application could not be updated.");
+    } finally {
+      setBusyId("");
+    }
+  }
+
+  async function assignReport(report) {
+    const expertId = selectedExperts[report.report_id];
+    if (!expertId) {
+      setError("Choose a verified expert before assigning this report.");
+      return;
+    }
+    const busyKey = `report-${report.report_id}`;
+    setBusyId(busyKey);
+    setError("");
+    setNotice("");
+    try {
+      await request(`/admin/disease-reports/${report.report_id}/assign`, {
+        method: "POST",
+        body: { expert_id: expertId },
+      });
+      setNotice(`Assigned the ${report.crop_name} report to a verified expert.`);
+      await loadApplications();
+    } catch (err) {
+      setError(err.message || "The report could not be assigned.");
     } finally {
       setBusyId("");
     }
@@ -128,7 +198,7 @@ export default function AdminWorkspace({ user, request, onLogout }) {
       </header>
 
       <section className="workspace-heading">
-        <div><p className="eyebrow">Administration</p><h1>Platform review.</h1><p>Review owner applications and publish dated market information.</p></div>
+        <div><p className="eyebrow">Administration</p><h1>Platform review.</h1><p>Review owner and expert applications, assign consented crop reports and publish dated market information.</p></div>
         <button className="secondary-button" onClick={loadApplications} disabled={loading}>Refresh</button>
       </section>
 
@@ -164,6 +234,55 @@ export default function AdminWorkspace({ user, request, onLogout }) {
             <span className={record.is_stale ? "status-pill cancelled" : "status-pill accepted"}>{record.is_stale ? "Older than 7 days" : "Recent"}</span>
           </article>)}
         </div> : <div className="empty-state"><h3>No market prices published</h3><p>Add a dated price record from a trusted source to make it available to farmers.</p></div>}
+      </section>
+
+
+      <section className="admin-application-section">
+        <div className="section-title-row"><div><p className="eyebrow">Expert verification</p><h2>Pending expert applications</h2></div><span className="count-pill">{expertApplications.length}</span></div>
+        {loading ? <p className="muted">Loading expert applications...</p> : expertApplications.length ? <div className="admin-application-list">
+          {expertApplications.map((application) => (
+            <article className="work-card admin-application-card" key={application.expert_id}>
+              <div className="admin-application-header">
+                <div><span className="category-chip">Agricultural expert</span><h3>{application.full_name}</h3><p>{application.specialization || "Specialization not provided"}</p></div>
+                <span className="status-pill requested">Pending review</span>
+              </div>
+              <div className="admin-details-grid">
+                <div><small>Mobile number</small><strong>{application.phone_number || "Not provided"}</strong></div>
+                <div><small>Email</small><strong>{application.email || "Not provided"}</strong></div>
+                <div><small>Qualification</small><strong>{application.qualification || "Not provided"}</strong></div>
+                <div><small>Institution</small><strong>{application.institution || "Not provided"}</strong></div>
+                <div><small>Registration reference</small><strong>{application.professional_registration_number || "Not provided"}</strong></div>
+                <div><small>Service area</small><strong>{[application.service_district, application.service_state].filter(Boolean).join(", ") || "Not provided"}</strong></div>
+              </div>
+              <label className="admin-note-label">Review note <span className="optional">(optional)</span><input value={expertNotes[application.expert_id] || ""} onChange={(event) => setExpertNotes((current) => ({ ...current, [application.expert_id]: event.target.value }))} maxLength="500" placeholder="Add a note for the applicant" /></label>
+              <div className="admin-decision-row">
+                <label>Verification valid until<input type="date" min={earliestExpiry()} value={expertExpiryDates[application.expert_id] || ""} onChange={(event) => setExpertExpiryDates((current) => ({ ...current, [application.expert_id]: event.target.value }))} /></label>
+                <div className="admin-decision-buttons">
+                  <button className="secondary-button" disabled={busyId === `expert-${application.expert_id}`} onClick={() => decideExpert(application, "reject")}>Reject</button>
+                  <button className="primary-button" disabled={busyId === `expert-${application.expert_id}` || !expertExpiryDates[application.expert_id]} onClick={() => decideExpert(application, "approve")}>{busyId === `expert-${application.expert_id}` ? "Saving..." : "Approve expert"}</button>
+                </div>
+              </div>
+              <p className="admin-review-warning">Verify original qualifications, professional registration and identity documents before approval. Entered details alone are not proof of credentials.</p>
+            </article>
+          ))}
+        </div> : <div className="empty-state"><h3>No pending expert applications</h3><p>New expert applications will appear here for credential review.</p></div>}
+      </section>
+
+      <section className="admin-application-section">
+        <div className="section-title-row"><div><p className="eyebrow">Consultation queue</p><h2>Crop reports awaiting expert assignment</h2></div><span className="count-pill">{diseaseReports.length}</span></div>
+        {loading ? <p className="muted">Loading crop reports...</p> : diseaseReports.length ? <div className="admin-application-list">
+          {diseaseReports.map((report) => (
+            <article className="work-card admin-application-card" key={report.report_id}>
+              <div className="admin-application-header"><div><span className="category-chip">{report.crop_name}</span><h3>{report.farmer_name}</h3><p>{new Date(report.created_at).toLocaleString("en-IN")}</p></div><span className="status-pill requested">Consent received</span></div>
+              {report.farmer_notes && <p className="muted">{report.farmer_notes}</p>}
+              <div className="admin-decision-row">
+                <label>Assign to verified expert<select value={selectedExperts[report.report_id] || ""} onChange={(event) => setSelectedExperts((current) => ({ ...current, [report.report_id]: event.target.value }))}><option value="">Choose an expert</option>{verifiedExperts.map((expert) => <option key={expert.expert_id} value={expert.expert_id}>{expert.full_name} · {expert.specialization || "Agriculture"}</option>)}</select></label>
+                <div className="admin-decision-buttons"><button className="primary-button" disabled={!verifiedExperts.length || busyId === `report-${report.report_id}` || !selectedExperts[report.report_id]} onClick={() => assignReport(report)}>{busyId === `report-${report.report_id}` ? "Assigning..." : "Assign report"}</button></div>
+              </div>
+              {!verifiedExperts.length && <p className="admin-review-warning">There are no currently verified experts available for assignment.</p>}
+            </article>
+          ))}
+        </div> : <div className="empty-state"><h3>No reports waiting for assignment</h3><p>Only reports shared with an expert by the farmer appear in this queue.</p></div>}
       </section>
 
       <section className="admin-application-section">
