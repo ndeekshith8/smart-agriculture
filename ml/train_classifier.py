@@ -58,7 +58,7 @@ class CropImageDataset(Dataset):
 def read_manifest(path: Path) -> list[dict[str, str]]:
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         rows = list(csv.DictReader(handle))
-    required = {"image_path", "class_label", "split"}
+    required = {"image_path", "class_label", "split", "group_id", "source_id", "license_id", "commercial_use_status"}
     if not rows or not required.issubset(rows[0]):
         raise ValueError("Use the normalized manifest created by prepare_manifest.py.")
     return rows
@@ -107,6 +107,7 @@ def main() -> None:
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--no-pretrained", action="store_true")
+    parser.add_argument("--commercial-use", action="store_true", help="Reject dataset sources not cleared for commercial training.")
     args = parser.parse_args()
 
     if args.epochs < 1 or args.batch_size < 1:
@@ -115,6 +116,10 @@ def main() -> None:
     seed_everything(args.seed)
     dataset_root = args.dataset_root.resolve()
     rows = read_manifest(args.manifest)
+    if args.commercial_use:
+        blocked = sorted({row["source_id"] for row in rows if row["commercial_use_status"] != "allowed_with_attribution"})
+        if blocked:
+            raise ValueError(f"These sources are not cleared for commercial training: {blocked}")
     train_rows = [row for row in rows if row["split"] == "train"]
     val_rows = [row for row in rows if row["split"] == "val"]
     test_rows = [row for row in rows if row["split"] == "test"]
