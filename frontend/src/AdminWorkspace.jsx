@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LanguageSwitcher } from "./i18n.jsx";
 
 function localDate(date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -196,7 +197,7 @@ export default function AdminWorkspace({ user, request, onLogout }) {
     <main className="workspace-shell">
       <header className="app-header">
         <a className="brand" href="/"><span className="brand-icon">SA</span> Smart Agriculture</a>
-        <div className="user-menu"><span>{user.full_name} · Admin</span><button className="text-button" onClick={onLogout}>Sign out</button></div>
+        <div className="user-menu"><LanguageSwitcher /><span>{user.full_name} · Admin</span><button className="text-button" onClick={onLogout}>Sign out</button></div>
       </header>
 
       <section className="workspace-heading">
