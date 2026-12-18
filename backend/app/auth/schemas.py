@@ -1,4 +1,3 @@
-import re
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
@@ -22,8 +21,10 @@ class RegisterRequest(BaseModel):
     @classmethod
     def validate_phone(cls, value: str | None) -> str | None:
         if value is not None:
-            value = re.sub(r"[\\s()-]", "", value)
-            if not re.fullmatch(r"\+?[1-9]\d{7,14}", value):
+            value = "".join(value.split()).replace("-", "").replace("(", "").replace(")", "")
+            if not value.lstrip("+").isdigit() or not 8 <= len(value.lstrip("+")) <= 15:
+                raise ValueError("Enter a valid phone number with country code.")
+            if value.startswith("+") and len(value) < 9:
                 raise ValueError("Enter a valid phone number with country code.")
         return value
 
@@ -44,7 +45,7 @@ class LoginRequest(BaseModel):
     def normalize_identifier(cls, value: str) -> str:
         value = value.strip()
         if "@" not in value:
-            value = re.sub(r"[\\s()-]", "", value)
+            value = "".join(value.split()).replace("-", "").replace("(", "").replace(")", "")
         return value
 
 class RefreshRequest(BaseModel):
