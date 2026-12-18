@@ -23,3 +23,7 @@ class DiseaseReportResponse(BaseModel):
     ai_confidence: Decimal | None
     image_available: bool
     created_at: datetime
+
+
+class ExpertConsentUpdateRequest(BaseModel):
+    consent_to_expert_review: bool
