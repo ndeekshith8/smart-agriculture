@@ -116,6 +116,7 @@ pytest
 - [Crop issue reports and image handling](docs/CROP_ISSUE_REPORTS.md)
 - [Expert applications and consultations](docs/EXPERT_CONSULTATIONS.md)
 - [Language support and translation coverage](docs/LOCALIZATION.md)
+- [Voice assistance and command safety](docs/VOICE_ASSISTANCE.md)
 
 ## License
 
