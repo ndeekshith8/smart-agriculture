@@ -7,7 +7,9 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import expire_owner_verification_if_needed, get_current_user
+from app.auth.dependencies import (
+    expire_expert_verification_if_needed, expire_owner_verification_if_needed, get_current_user,
+)
 from app.auth.schemas import (
     LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserResponse,
 )
@@ -15,7 +17,10 @@ from app.core.security import (
     create_access_token, create_refresh_token, decode_token, hash_password, verify_password,
 )
 from app.db import get_db
-from app.models import AuthSession, FarmerProfile, OwnerProfile, User
+from app.models import AgriculturalExpertProfile, AuthSession, FarmerProfile, OwnerProfile, User
+from app.experts.schemas import (
+    ExpertApplicationResponse, ExpertApplicationStatusResponse, ExpertRegisterRequest,
+)
 from app.owners.schemas import (
     OwnerApplicationResponse, OwnerApplicationStatusResponse, OwnerRegisterRequest,
 )
@@ -28,6 +33,8 @@ def _user_response(user: User) -> UserResponse:
         language = user.farmer_profile.preferred_language
     elif user.owner_profile:
         language = user.owner_profile.preferred_language
+    elif user.expert_profile:
+        language = user.expert_profile.preferred_language
     else:
         language = "te"
     return UserResponse(
@@ -177,6 +184,93 @@ def owner_application_status(payload: LoginRequest, db: Session = Depends(get_db
     )
 
 
+@router.post(
+    "/register-expert",
+    response_model=ExpertApplicationResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def register_expert(payload: ExpertRegisterRequest, db: Session = Depends(get_db)):
+    conditions = []
+    if payload.phone_number:
+        conditions.append(User.phone_number == payload.phone_number)
+    if payload.email:
+        conditions.append(User.email == str(payload.email).lower())
+    if db.scalar(select(User).where(or_(*conditions))):
+        raise HTTPException(status_code=409, detail="An account already exists with these details.")
+
+    user = User(
+        full_name=payload.full_name,
+        phone_number=payload.phone_number,
+        email=str(payload.email).lower() if payload.email else None,
+        password_hash=hash_password(payload.password),
+        role="expert",
+        account_status="pending",
+        is_phone_verified=False,
+        is_email_verified=False,
+    )
+    user.expert_profile = AgriculturalExpertProfile(
+        specialization=payload.specialization,
+        qualification=payload.qualification,
+        institution=payload.institution,
+        professional_registration_number=payload.professional_registration_number,
+        service_district=payload.service_district,
+        service_state=payload.service_state,
+        preferred_language=payload.preferred_language,
+        consent_to_terms_at=datetime.now(timezone.utc),
+        verification_status="pending",
+    )
+    db.add(user)
+    try:
+        db.commit()
+        db.refresh(user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="An account already exists with these details.")
+    return ExpertApplicationResponse(
+        user_id=user.id,
+        account_status="pending",
+        verification_status="pending",
+        message="Your expert application has been received. You can sign in after your credentials are verified.",
+    )
+
+
+@router.post("/expert-application/status", response_model=ExpertApplicationStatusResponse)
+def expert_application_status(payload: LoginRequest, db: Session = Depends(get_db)):
+    identifier = payload.identifier.strip()
+    user = db.scalar(select(User).where(or_(
+        User.email == identifier.lower(),
+        User.phone_number == identifier,
+    )))
+    if (
+        user is None
+        or user.role != "expert"
+        or user.password_hash is None
+        or not verify_password(payload.password, user.password_hash)
+    ):
+        raise HTTPException(status_code=401, detail="The application details are incorrect.")
+
+    profile = db.get(AgriculturalExpertProfile, user.id)
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Expert application not found.")
+    expire_expert_verification_if_needed(db, user)
+    messages = {
+        "pending": "Your expert application is awaiting credential review.",
+        "verified": "Your expert application is approved. You can sign in now.",
+        "rejected": "Your expert application was not approved. Contact support for next steps.",
+        "expired": "Your expert verification has expired. Contact support to renew it.",
+        "revoked": "Your expert verification is no longer active. Contact support for next steps.",
+    }
+    return ExpertApplicationStatusResponse(
+        user_id=user.id,
+        account_status=user.account_status,
+        verification_status=profile.verification_status,
+        reviewed_at=profile.reviewed_at,
+        verification_expires_at=profile.verification_expires_at,
+        verification_note=profile.verification_note,
+        message=messages[profile.verification_status],
+    )
+
+
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
     identifier = payload.identifier.strip()
@@ -188,6 +282,8 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=401, detail="The login details are incorrect.")
     if user.role == "owner":
         expire_owner_verification_if_needed(db, user)
+    if user.role == "expert":
+        expire_expert_verification_if_needed(db, user)
     if user.account_status != "active":
         if user.role == "owner" and user.owner_profile:
             if user.owner_profile.verification_status == "expired":
@@ -198,6 +294,15 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
                 detail = "Your owner application was not approved. Please contact support."
             else:
                 detail = "Your owner account is not currently active."
+        elif user.role == "expert" and user.expert_profile:
+            if user.expert_profile.verification_status == "pending":
+                detail = "Your expert application is awaiting credential review. You can sign in after approval."
+            elif user.expert_profile.verification_status == "expired":
+                detail = "Your expert verification has expired. Contact support to renew it."
+            elif user.expert_profile.verification_status == "rejected":
+                detail = "Your expert application was not approved. Contact support for next steps."
+            else:
+                detail = "Your expert account is not currently active."
         else:
             detail = "This account is not currently active."
         raise HTTPException(status_code=403, detail=detail)
@@ -225,6 +330,8 @@ def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
     user = db.get(User, user_id)
     if user is not None and user.role == "owner":
         expire_owner_verification_if_needed(db, user)
+    if user is not None and user.role == "expert":
+        expire_expert_verification_if_needed(db, user)
     if user is None or user.account_status != "active":
         raise HTTPException(status_code=401, detail="Account is unavailable.")
     auth_session.revoked_at = now
