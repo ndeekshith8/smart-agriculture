@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta, timezone
+from uuid import UUID
 from io import BytesIO
 
 import pytest
@@ -284,7 +285,7 @@ def test_expired_expert_verification_revokes_access(client):
     approve_expert(client, admin_token, expert_id)
     token = expert_token(client)
     with Session(app.state.test_engine) as session:
-        profile = session.get(AgriculturalExpertProfile, expert_id)
+        profile = session.get(AgriculturalExpertProfile, UUID(expert_id))
         profile.verification_expires_at = datetime.now(timezone.utc) - timedelta(days=1)
         session.commit()
     response = client.get(
