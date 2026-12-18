@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16
+    container_name: smart-agriculture-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: smart_agriculture
+      POSTGRES_USER: smart_agri
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_only_change_me}
+    ports:
+      - "5432:5432"
+    volumes:
+      - smart_agriculture_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smart_agri -d smart_agriculture"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  smart_agriculture_pgdata:
