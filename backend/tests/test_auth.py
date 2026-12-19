@@ -1,0 +1,110 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+from app import models
+from app.core.config import settings
+from app.db import Base, get_db
+from app.main import app
+
+@pytest.fixture()
+def client(monkeypatch):
+    engine = create_engine("sqlite+pysqlite:///:memory:",
+        connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    monkeypatch.setattr(settings, "auth_secret_key", "test-secret-key-that-is-at-least-32-characters")
+    monkeypatch.setattr(settings, "app_env", "test")
+    def override_get_db():
+        with Session(engine) as session:
+            yield session
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+    Base.metadata.drop_all(engine)
+    engine.dispose()
+
+def payload(**overrides):
+    data = {"full_name":"Ravi Kumar","phone_number":"+91 9876543210",
+        "email":"ravi@example.com","password":"A-strong-password-123",
+        "preferred_language":"te","accept_terms":True}
+    data.update(overrides)
+    return data
+
+def test_registration_creates_farmer_and_tokens(client):
+    response = client.post("/api/v1/auth/register", json=payload())
+    assert response.status_code == 201
+    data = response.json()
+    assert data["user"]["role"] == "farmer"
+    assert data["user"]["is_phone_verified"] is False
+    profile = client.get("/api/v1/auth/me",
+        headers={"Authorization":f"Bearer {data['access_token']}"})
+    assert profile.status_code == 200
+    assert profile.json()["full_name"] == "Ravi Kumar"
+
+def test_registration_ignores_client_role(client):
+    response = client.post("/api/v1/auth/register", json=payload(role="admin"))
+    assert response.status_code == 201
+    assert response.json()["user"]["role"] == "farmer"
+
+def test_duplicate_contact_is_rejected(client):
+    client.post("/api/v1/auth/register", json=payload())
+    response = client.post("/api/v1/auth/register", json=payload())
+    assert response.status_code == 409
+
+def test_login_rejects_wrong_password(client):
+    client.post("/api/v1/auth/register", json=payload())
+    response = client.post("/api/v1/auth/login",
+        json={"identifier":"ravi@example.com","password":"wrong-password"})
+    assert response.status_code == 401
+
+def test_refresh_rotates_and_rejects_reuse(client):
+    client.post("/api/v1/auth/register", json=payload())
+    login = client.post("/api/v1/auth/login",
+        json={"identifier":"+919876543210","password":"A-strong-password-123"})
+    old_token = login.json()["refresh_token"]
+    refreshed = client.post("/api/v1/auth/refresh", json={"refresh_token":old_token})
+    assert refreshed.status_code == 200
+    assert refreshed.json()["refresh_token"] != old_token
+    reused = client.post("/api/v1/auth/refresh", json={"refresh_token":old_token})
+    assert reused.status_code == 401
+
+def test_logout_revokes_refresh_session(client):
+    data = client.post("/api/v1/auth/register", json=payload()).json()
+    response = client.post("/api/v1/auth/logout",
+        json={"refresh_token":data["refresh_token"]},
+        headers={"Authorization":f"Bearer {data['access_token']}"})
+    assert response.status_code == 204
+    refreshed = client.post("/api/v1/auth/refresh", json={"refresh_token":data["refresh_token"]})
+    assert refreshed.status_code == 401
+
+def test_me_requires_authentication(client):
+    assert client.get("/api/v1/auth/me").status_code == 401
+
+
+def test_farmer_can_update_and_retrieve_preferred_language(client):
+    registration = client.post("/api/v1/auth/register", json=payload())
+    token = registration.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    updated = client.patch(
+        "/api/v1/auth/preferences",
+        json={"preferred_language": "hi"},
+        headers=headers,
+    )
+    profile = client.get("/api/v1/auth/me", headers=headers)
+    assert updated.status_code == 200
+    assert updated.json()["preferred_language"] == "hi"
+    assert profile.status_code == 200
+    assert profile.json()["preferred_language"] == "hi"
+
+
+def test_language_preference_rejects_unsupported_language(client):
+    registration = client.post("/api/v1/auth/register", json=payload())
+    token = registration.json()["access_token"]
+    response = client.patch(
+        "/api/v1/auth/preferences",
+        json={"preferred_language": "ta"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 422

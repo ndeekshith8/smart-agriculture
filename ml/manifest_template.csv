@@ -1,0 +1,3 @@
+image_path,crop,condition,source_id,source_image_id,group_id,split
+plantvillage/Apple___Apple_scab/0a5c6e1f.jpg,Apple,Apple_scab,plantvillage,0a5c6e1f,plantvillage_leaf_0001,train
+plantdoc/Tomato___Early_blight/example_001.jpg,Tomato,Early_blight,plantdoc,example_001,plantdoc_capture_001,test

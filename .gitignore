@@ -28,3 +28,13 @@ Thumbs.db
 *.log
 data/
 uploads/
+
+# Private development uploads
+backend/private_uploads/
+
+# Crop disease datasets and model artifacts
+ml/data/
+ml/checkpoints/
+ml/runs/
+ml/exports/
+ml/__pycache__/
