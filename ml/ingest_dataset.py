@@ -155,6 +155,18 @@ def assign_stratified_splits(
         record["group_id"] = group_id
         buckets[record["class_folder"]][group_id].append(record)
 
+    group_classes: dict[str, set[str]] = defaultdict(set)
+    for class_folder, groups in buckets.items():
+        for group_id in groups:
+            group_classes[group_id].add(class_folder)
+    cross_class_groups = [group for group, classes in group_classes.items() if len(classes) > 1]
+    if cross_class_groups:
+        raise IngestionError(
+            "A group_id maps to more than one class folder; resolve the labels or "
+            "use a source-specific grouping strategy. First group: "
+            + sorted(cross_class_groups)[0]
+        )
+
     for class_folder, groups in buckets.items():
         if group_mapping:
             missing = [
@@ -205,6 +217,12 @@ def build_manifest(
         )
 
     if has_splits:
+        found_splits = {record["split"] for record in records}
+        if not set(SPLITS).issubset(found_splits):
+            raise IngestionError(
+                "Source split folders must include train, val and test; "
+                f"found: {', '.join(sorted(found_splits))}."
+            )
         for record in records:
             record["group_id"] = group_mapping.get(
                 record["image_path"], f"singleton:{record['image_path']}"
@@ -286,7 +304,7 @@ def main() -> None:
     )
     write_manifest(rows, args.output)
     counts = {split: sum(row["split"] == split for row in rows) for split in SPLITS}
-    print(f"Discovered {len(rows)} images across {len({r['class_folder'] for r in []})} mapped classes.")
+    print(f"Discovered {len(rows)} images across {len({r['crop'] + '::' + r['condition'] for r in rows})} mapped classes.")
     print(f"Split counts: {counts}")
     for warning in warnings:
         print(f"WARNING: {warning}")
