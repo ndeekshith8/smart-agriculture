@@ -12,6 +12,7 @@ SOURCE_ID = "digigreen"
 ACCEPTED_COLUMNS = [
     "image_path", "crop", "condition", "source_id",
     "source_image_id", "group_id", "annotation_count",
+    "unique_image_class_support", "sample_support_flag",
 ]
 REVIEW_COLUMNS = [
     "image_path", "annotation_count", "review_reason",
@@ -143,6 +144,31 @@ def prepare_annotations(
             "group_id": f"digitalgreen:{image_path}",
             "annotation_count": str(len(image_rows)),
         })
+
+    # Keep rare but valid field images for external coverage reporting. Flag
+    # low-support labels rather than discarding them or pretending they support
+    # a reliable train/validation/test split.
+    class_support: dict[str, int] = defaultdict(int)
+    for record in accepted:
+        label_key = (
+            _normalise_label(record["crop"]),
+            _normalise_label(record["condition"]),
+        )
+        class_support[label_key] += 1
+
+    for record in accepted:
+        label_key = (
+            _normalise_label(record["crop"]),
+            _normalise_label(record["condition"]),
+        )
+        support = class_support[label_key]
+        record["unique_image_class_support"] = str(support)
+        if support < 3:
+            record["sample_support_flag"] = "too_few_images_for_three_way_split"
+        elif support < 10:
+            record["sample_support_flag"] = "low_sample_count_review_metrics_cautiously"
+        else:
+            record["sample_support_flag"] = "support_at_least_10_images"
 
     return accepted, review
 
