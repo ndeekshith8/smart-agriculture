@@ -6,7 +6,6 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-import numpy as np
 from PIL import Image, ImageStat, UnidentifiedImageError
 
 
@@ -14,19 +13,10 @@ class AuditError(ValueError):
     """Raised when an image-quality audit cannot be completed safely."""
 
 
-def _laplacian_variance(gray: np.ndarray) -> float:
-    """Return a simple sharpness proxy; lower values can indicate blur."""
-    if gray.shape[0] < 3 or gray.shape[1] < 3:
-        return 0.0
-    center = gray[1:-1, 1:-1]
-    laplacian = (
-        gray[:-2, 1:-1]
-        + gray[2:, 1:-1]
-        + gray[1:-1, :-2]
-        + gray[1:-1, 2:]
-        - (4.0 * center)
-    )
-    return float(np.var(laplacian))
+def _edge_variance(gray_image: Image.Image) -> float:
+    """Return an edge-strength proxy; low values can indicate blur or flat imagery."""
+    edges = gray_image.filter(ImageFilter.FIND_EDGES)
+    return float(ImageStat.Stat(edges).var[0])
 
 
 def inspect_image(
@@ -44,10 +34,10 @@ def inspect_image(
             image = opened.convert("RGB")
             width, height = image.size
             gray_image = image.convert("L")
-            gray = np.asarray(gray_image, dtype=np.float32)
-            brightness = float(np.mean(gray))
-            contrast = float(np.std(gray))
-            sharpness = _laplacian_variance(gray)
+            gray_stats = ImageStat.Stat(gray_image)
+            brightness = float(gray_stats.mean[0])
+            contrast = float(gray_stats.stddev[0])
+            sharpness = _edge_variance(gray_image)
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
         raise AuditError(f"Image cannot be decoded: {image_path}") from exc
 
