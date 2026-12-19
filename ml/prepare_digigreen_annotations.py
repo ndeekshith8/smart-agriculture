@@ -103,7 +103,9 @@ def prepare_annotations(
         image_rows = grouped[image_path]
         _verify_image(dataset_root, image_path)
 
-        crops = {_normalise_label(row["crop"]): row["crop"] for row in image_rows}
+        crops: dict[str, str] = {}
+        for row in image_rows:
+            crops.setdefault(_normalise_label(row["crop"]), row["crop"])
         diagnoses = {_diagnosis_parts(row["diagnosis"]) for row in image_rows}
         reasons = []
         if len(crops) != 1:
