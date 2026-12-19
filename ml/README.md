@@ -21,15 +21,47 @@ pip install -r ml/requirements.txt
 
 Do not commit downloaded image datasets or model weights to Git. Keep local copies under `ml/data/raw/`.
 
-1. Review `ml/dataset_sources.csv` and the original source licence.
-2. Prepare a CSV using `ml/manifest_template.csv`.
-3. Each row must identify the image, crop, condition, source, original image ID, plant/capture group and split.
-4. Keep every augmented version or repeated photo of the same plant in the same split.
-5. Validate the manifest before training.
+First, review `ml/dataset_sources.csv` and the original dataset licence. A registry entry is a research note, not a legal opinion or proof that a Kaggle mirror has the same rights as its upstream dataset.
+
+### Convert a class-folder dataset
+
+Create an explicit class mapping CSV. Folder names must match the dataset's class directories exactly; do not infer crop or disease labels from folder names.
+
+Example `ml/data/class_mapping.csv`:
+
+```csv
+class_folder,crop,condition
+Rice___Blast,Rice,Blast
+Rice___Healthy,Rice,Healthy
+```
+
+For a dataset that already has official `train/`, `val/` and `test/` folders, preserve those splits:
 
 ```bash
-python -m ml.prepare_manifest --manifest ml/data/manifest.csv --dataset-root ml/data/raw --commercial-use --output ml/data/clean_manifest.csv
+python -m ml.ingest_dataset --dataset-root ml/data/raw/paddy --class-mapping ml/data/class_mapping.csv --source-id paddy_source_id --output ml/data/paddy_manifest.csv
 ```
+
+The expected layout is `dataset-root/train/class-folder/image`, `dataset-root/val/class-folder/image` and `dataset-root/test/class-folder/image`. The tool accepts JPEG, PNG and WEBP images. Every encountered class folder must have an explicit mapping.
+
+If the source has no official splits, you must explicitly request a deterministic, class-stratified split:
+
+```bash
+python -m ml.ingest_dataset --dataset-root ml/data/raw/paddy --class-mapping ml/data/class_mapping.csv --source-id paddy_source_id --create-splits --seed 42 --output ml/data/paddy_manifest.csv
+```
+
+For this option, each class needs at least three independent images or groups. If the dataset provides original plant/capture identifiers, prepare a group CSV with `image_path,group_id` (paths relative to the dataset root) and pass `--groups ml/data/groups.csv`. Related images are assigned to one split. The group file must cover every image and a group cannot span class folders in this initial converter.
+
+Without original group identifiers, the tool creates singleton groups only to satisfy the manifest schema and prints a warning: the split is image-level, not plant-level. Related photos may therefore leak across splits. Do not train on that split until provenance and near-duplicates have been reviewed; prefer official source splits or verified group IDs.
+
+The converter never changes original images, invents class mappings, or claims that an image path is a verified plant identity. It rejects mixed folder layouts, missing class mappings, unsafe paths, incomplete group maps and groups crossing official splits.
+
+Then validate the generated manifest:
+
+```bash
+python -m ml.prepare_manifest --manifest ml/data/paddy_manifest.csv --dataset-root ml/data/raw/paddy --commercial-use --output ml/data/clean_manifest.csv
+```
+
+Remove `--commercial-use` only for a clearly non-commercial research run. The commercial flag rejects sources that are not cleared for commercial training. A dataset marked `legal_review_required` must not be used in a commercial model until the licence has been reviewed and recorded.
 
 Remove `--commercial-use` only for a clearly non-commercial research run. The commercial flag rejects sources that are not cleared for commercial training. A dataset marked `legal_review_required` must not be used in a commercial model until the licence has been reviewed and recorded.
 
