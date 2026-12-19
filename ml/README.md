@@ -53,6 +53,16 @@ python -m ml.audit_near_duplicates --manifest ml/data/clean_manifest.csv --datas
 
 The default Hamming-distance threshold is a conservative screening starting point, not a universal duplicate rule. The pairwise comparison is quadratic in the number of images, so run it on a curated dataset first. Candidate pairs must be reviewed manually; the tool never deletes files or changes splits. Resolve cross-split candidates by checking original plant/capture identity and grouping related images into one split.
 
+## Crop-mismatch and unknown-image abstention evaluation
+
+The evaluation harness consumes labelled model predictions for both supported/known crop-condition examples and unsupported or out-of-distribution (OOD) examples. Prepare a CSV with `true_label,predicted_label,confidence,is_ood`; use `is_ood=true` for unsupported crops or deliberately held-out unknown conditions.
+
+```bash
+python -m ml.evaluate_abstention --predictions ml/runs/ood_predictions.csv --output ml/runs/abstention_report.json
+```
+
+The report measures known-example coverage, accuracy among accepted known examples, and the rate at which OOD examples are incorrectly accepted at each confidence threshold. It does not calibrate confidence or choose a production threshold. Thresholds must be selected on a dedicated validation set and evaluated once on an independent test set. Do not treat a high softmax score as proof that an image belongs to a supported crop or disease.
+
 ## Train the baseline
 
 ```bash
