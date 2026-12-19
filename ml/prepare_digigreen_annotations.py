@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath
 from PIL import Image, UnidentifiedImageError
 
 
-SOURCE_ID = "digitalgreen_crop_disease_2026"
+SOURCE_ID = "digigreen"
 ACCEPTED_COLUMNS = [
     "image_path", "crop", "condition", "source_id",
     "source_image_id", "group_id", "annotation_count",
