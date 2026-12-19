@@ -128,3 +128,43 @@ def test_rejects_annotation_file_without_required_columns(tmp_path):
 
     with pytest.raises(AnnotationError, match="must contain"):
         prepare_annotations(annotations, root)
+
+
+
+def test_flags_rare_classes_without_discarding_valid_field_images(tmp_path):
+    root = tmp_path / "dataset"
+    rows = []
+    for index in range(1, 4):
+        relative = f"images/chilli_{index}.jpg"
+        make_image(root, relative, color=(index * 20, 30, 40))
+        rows.append({
+            "image_file": relative,
+            "crop": "Chilli",
+            "diagnosis": "Leaf Curl Virus",
+            "details": "",
+            "state": "Andhra Pradesh",
+        })
+    rare_relative = "images/rice_1.jpg"
+    make_image(root, rare_relative, color=(80, 90, 100))
+    rows.append({
+        "image_file": rare_relative,
+        "crop": "Rice",
+        "diagnosis": "Blast",
+        "details": "",
+        "state": "Andhra Pradesh",
+    })
+    annotations = tmp_path / "annotations.csv"
+    write_annotations(annotations, rows)
+
+    accepted, review = prepare_annotations(annotations, root)
+
+    assert len(accepted) == 4
+    assert review == []
+    chilli = [row for row in accepted if row["crop"] == "Chilli"]
+    rice = [row for row in accepted if row["crop"] == "Rice"]
+    assert {row["unique_image_class_support"] for row in chilli} == {"3"}
+    assert {row["sample_support_flag"] for row in chilli} == {
+        "low_sample_count_review_metrics_cautiously"
+    }
+    assert rice[0]["unique_image_class_support"] == "1"
+    assert rice[0]["sample_support_flag"] == "too_few_images_for_three_way_split"
