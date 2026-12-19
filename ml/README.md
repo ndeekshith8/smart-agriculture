@@ -33,6 +33,16 @@ python -m ml.prepare_manifest --manifest ml/data/manifest.csv --dataset-root ml/
 
 Remove `--commercial-use` only for a clearly non-commercial research run. The commercial flag rejects sources that are not cleared for commercial training. A dataset marked `legal_review_required` must not be used in a commercial model until the licence has been reviewed and recorded.
 
+## Image quality and dataset-balance audit
+
+Run this after creating the cleaned manifest and before training. It checks image dimensions, basic sharpness, brightness and contrast, then reports class/source counts by split.
+
+```bash
+python -m ml.audit_images --manifest ml/data/clean_manifest.csv --dataset-root ml/data/raw --output-csv ml/runs/image_quality_audit.csv --output-report ml/runs/dataset_audit.json
+```
+
+The default thresholds are screening values, not universal definitions of a usable field image. Tune them against representative images from the target farms. A flag is a prompt for human review, not an automatic reason to delete an image. Review flagged images and a sample of unflagged images; confirm labels and split balance before training. The report does not claim to detect every near-duplicate or establish field readiness.
+
 ## Train the baseline
 
 ```bash
