@@ -43,6 +43,16 @@ python -m ml.audit_images --manifest ml/data/clean_manifest.csv --dataset-root m
 
 The default thresholds are screening values, not universal definitions of a usable field image. Tune them against representative images from the target farms. A flag is a prompt for human review, not an automatic reason to delete an image. Review flagged images and a sample of unflagged images; confirm labels and split balance before training. The report does not claim to detect every near-duplicate or establish field readiness.
 
+## Near-duplicate screening
+
+Run this after the image-quality audit and before training. It uses an average perceptual hash to identify visually similar image pairs, including simple resized copies, and highlights pairs split across train/validation/test.
+
+```bash
+python -m ml.audit_near_duplicates --manifest ml/data/clean_manifest.csv --dataset-root ml/data/raw --output-csv ml/runs/near_duplicate_candidates.csv --output-report ml/runs/near_duplicate_summary.json
+```
+
+The default Hamming-distance threshold is a conservative screening starting point, not a universal duplicate rule. The pairwise comparison is quadratic in the number of images, so run it on a curated dataset first. Candidate pairs must be reviewed manually; the tool never deletes files or changes splits. Resolve cross-split candidates by checking original plant/capture identity and grouping related images into one split.
+
 ## Train the baseline
 
 ```bash
