@@ -39,6 +39,8 @@ jobs:
         run: alembic upgrade head
       - name: Run backend tests
         run: pytest
+      - name: Verify PostgreSQL schema constraints
+        run: pytest -q tests/test_postgresql_schema.py
       - name: Run ML dataset validation tests
         run: PYTHONPATH=.. pytest ../ml/tests
       - name: Compile ML training scripts
