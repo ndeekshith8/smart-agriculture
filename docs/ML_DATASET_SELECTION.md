@@ -1,0 +1,43 @@
+# Crop disease dataset selection
+
+This note records the initial dataset choices for the crop-disease research pipeline. Dataset size alone is not a reason to use a source. We need reliable labels, realistic images, traceable provenance, group-aware splits and permission for the intended use.
+
+## Recommended initial sources
+
+| Dataset | What it contributes | Current decision | Important limitations |
+|---|---|---|---|
+| Digital Green Crop Disease Expert Annotations | Farmer-submitted field photographs with agronomist-reviewed crop and diagnosis labels; 989 unique images across 74 crop types. The card reports 161 Andhra Pradesh images and 36 Telangana images. | **Priority field-evaluation source.** Start by auditing supported crop/diagnosis overlap and image quality. | Small and imbalanced; 37 images have more than one expert annotation. Collapse/reconcile annotations per image before splitting. Use only image, crop and diagnosis fields; do not ingest free-text details because they can contain treatment or pesticide recommendations. The dataset has no official train/validation/test split. |
+| Groundnut plant leaf images (Koppal) | 10,361 published image files across six groundnut conditions, collected in natural settings in Karnataka. | **Priority crop-specific training candidate**, after checking the archive and metadata. | The paper says the set includes processed images; the description reports 3,059 original field photographs. Determine original-to-derived relationships from the supplied metadata and keep each family in one split. Do not assume all 10,361 are independent field photographs. |
+| PlantDoc | 2,598 images across 13 plant species and up to 17 disease classes; CC BY 4.0 is stated in the repository. | **Auxiliary robustness candidate** after label and provenance audit. | Images were collected from the internet, so source conditions and visual quality vary. Keep it distinguishable from farmer-field data in evaluation. |
+| PlantVillage | 54,306 images across 14 crop species and 26 diseases. | **Research baseline only until rights review.** | Many images have controlled backgrounds and may not represent field photos. The registry records share-alike terms that need review before commercial use. Kaggle mirrors are not independent datasets and do not replace upstream licence checks. |
+
+## Recommended sequence
+
+1. Download only the selected source archives to local ml/data/raw/. Do not put image archives or model weights in Git.
+2. Save the exact source URL, version, download date, licence text and citation alongside the local data. Keep the source registry accurate.
+3. Inspect archive structure and metadata before writing a class mapping. Never infer disease labels from a folder name without checking the source's own label definition.
+4. For Digital Green, use one record per unique image. Where several experts reviewed the same image, reconcile the labels or mark disagreements for expert review; never place duplicate reviews in different splits.
+5. For Groundnut Koppal, inspect the workbook and file naming to identify original images and derived/cropped/augmented images. Assign the whole family to one split. If that relationship cannot be established, do not claim a plant-independent test split.
+6. Run manifest validation, image-quality audit and near-duplicate screening. Manually review label conflicts and a sample of flagged and unflagged images.
+7. Train a baseline only after the audit. Keep an independent source (preferably farmer-field photographs) untouched for final evaluation.
+8. Record per-crop and per-condition metrics, class support, confusion matrix, abstention behaviour and failure examples. A single aggregate accuracy score is insufficient.
+
+## Licensing and use controls
+
+- A licence shown on a dataset card or repository is a starting point, not a legal opinion. Keep the original licence and attribution with the dataset.
+- allowed_with_attribution means the source has an explicit permissive licence recorded in the registry; attribution and licence obligations still apply.
+- legal_review_required and non_commercial_only sources must not enter a commercial-training manifest.
+- A Kaggle upload or mirror must be checked separately. Do not infer that the uploader owns the underlying images or that a competition dataset can be reused outside its rules.
+- Do not copy farmer identities, contact details, GPS, chat text or unrelated personal data into training metadata.
+- Never use free-text advice fields as labels or training targets for treatment recommendations. The application will not generate pesticide or chemical prescriptions.
+
+## Source references
+
+- Digital Green, Crop Disease Expert Annotations: https://huggingface.co/datasets/DigiGreen/Crop_Disease_Images
+- Manvikar and Reddy, Dataset of groundnut plant leaf images for classification and detection, Mendeley Data v3: https://data.mendeley.com/datasets/22p2vcbxfk/3; paper DOI: https://doi.org/10.1016/j.dib.2023.109185
+- Singh et al., PlantDoc: A Dataset for Visual Plant Disease Detection, CoDS-COMAD 2020, DOI: https://doi.org/10.1145/3371158.3371196; repository: https://github.com/pratikkayal/PlantDoc-Dataset
+- Mohanty et al., Using Deep Learning for Image-Based Plant Disease Detection, Frontiers in Plant Science 2016, DOI: https://doi.org/10.3389/fpls.2016.01419
+
+## Current status
+
+No dataset has been downloaded, no labels have been converted, and no model has been trained. This is a source-selection and audit plan, not a claim that any model is accurate or ready for farmer use.
