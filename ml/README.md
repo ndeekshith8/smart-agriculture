@@ -23,6 +23,8 @@ Do not commit downloaded image datasets or model weights to Git. Keep local copi
 
 First, review `ml/dataset_sources.csv` and the original dataset licence. A registry entry is a research note, not a legal opinion or proof that a Kaggle mirror has the same rights as its upstream dataset.
 
+Before choosing or downloading a source, read [the dataset selection and audit plan](../docs/ML_DATASET_SELECTION.md). The initial priorities are Digital Green farmer-field images for independent field evaluation and the Koppal groundnut set as a crop-specific training candidate, subject to image-family and label audits. No source has been downloaded or approved for training yet.
+
 ### Convert a class-folder dataset
 
 Create an explicit class mapping CSV. Folder names must match the dataset's class directories exactly; do not infer crop or disease labels from folder names.
@@ -60,8 +62,6 @@ Then validate the generated manifest:
 ```bash
 python -m ml.prepare_manifest --manifest ml/data/paddy_manifest.csv --dataset-root ml/data/raw/paddy --commercial-use --output ml/data/clean_manifest.csv
 ```
-
-Remove `--commercial-use` only for a clearly non-commercial research run. The commercial flag rejects sources that are not cleared for commercial training. A dataset marked `legal_review_required` must not be used in a commercial model until the licence has been reviewed and recorded.
 
 Remove `--commercial-use` only for a clearly non-commercial research run. The commercial flag rejects sources that are not cleared for commercial training. A dataset marked `legal_review_required` must not be used in a commercial model until the licence has been reviewed and recorded.
 
