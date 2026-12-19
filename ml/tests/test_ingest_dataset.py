@@ -118,12 +118,14 @@ def test_group_mapping_keeps_related_images_in_same_generated_split(tmp_path):
 def test_rejects_group_that_crosses_official_source_splits(tmp_path):
     root = tmp_path / "raw"
     make_image(root / "train" / "Rice_Blast" / "a.jpg", (1, 2, 3))
+    make_image(root / "val" / "Rice_Blast" / "c.jpg", (7, 8, 9))
     make_image(root / "test" / "Rice_Blast" / "b.jpg", (4, 5, 6))
     mapping = tmp_path / "classes.csv"
     write_mapping(mapping)
     groups = tmp_path / "groups.csv"
     write_groups(groups, [
         {"image_path": "train/Rice_Blast/a.jpg", "group_id": "same-plant"},
+        {"image_path": "val/Rice_Blast/c.jpg", "group_id": "another-plant"},
         {"image_path": "test/Rice_Blast/b.jpg", "group_id": "same-plant"},
     ])
 
