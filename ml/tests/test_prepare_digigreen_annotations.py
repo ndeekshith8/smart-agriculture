@@ -50,6 +50,7 @@ def test_groups_multiple_expert_reviews_into_one_image_level_record(tmp_path):
     assert accepted[0]["crop"] == "Chilli"
     assert accepted[0]["condition"] == "Leaf Curl Virus"
     assert accepted[0]["annotation_count"] == "2"
+    assert accepted[0]["source_id"] == "digigreen"
     assert accepted[0]["source_image_id"] == "images/00001.jpg"
     assert accepted[0]["group_id"] == "digitalgreen:images/00001.jpg"
     assert review == []
