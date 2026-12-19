@@ -153,3 +153,25 @@ def test_rejects_missing_group_rows_when_group_file_is_supplied(tmp_path):
 
     with pytest.raises(IngestionError, match="does not cover every image"):
         build_manifest(root, mapping, "plantdoc", group_path=groups)
+
+
+def test_rejects_group_ids_shared_across_different_class_folders(tmp_path):
+    root = tmp_path / "raw"
+    for index in range(3):
+        make_image(root / "Rice_Blast" / f"blast-{index}.jpg", (index, 20, 30))
+        make_image(root / "Rice_Healthy" / f"healthy-{index}.jpg", (index, 30, 40))
+    mapping = tmp_path / "classes.csv"
+    write_mapping(mapping)
+    groups = tmp_path / "groups.csv"
+    write_groups(groups, [
+        {"image_path": f"Rice_Blast/blast-{index}.jpg", "group_id": f"plant-{index}"}
+        for index in range(3)
+    ] + [
+        {"image_path": f"Rice_Healthy/healthy-{index}.jpg", "group_id": f"plant-{index}"}
+        for index in range(3)
+    ])
+
+    with pytest.raises(IngestionError, match="more than one class folder"):
+        build_manifest(
+            root, mapping, "plantdoc", group_path=groups, create_splits=True
+        )
