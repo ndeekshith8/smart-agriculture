@@ -18,6 +18,9 @@ The initial review identified the following sources. Licence status is recorded 
 | FC45DHLPD | 15 crops and 45 disease/healthy categories, including rice, chilli, groundnut and cotton | CC BY 4.0 is stated on the dataset page, but the dataset combines multiple sources. Verify provenance, underlying licences and duplicates before using it in a commercial model. |
 | Groundnut field dataset | 10,361 images across six conditions, sourced from 3,059 original field images with cropping/augmentation; collected in Koppal, Karnataka | CC BY 4.0 with attribution. Keep augmented variants grouped with their original capture during splitting. |
 | ICAR rice and maize image dataset | Real-field rice and maize images with expert annotation | ICAR Data Use Licence is non-commercial. Do not use it in a commercial product unless written permission or a different applicable licence is obtained. |
+| Kaggle PlantVillage listing | Broad controlled-background plant disease baseline; overlaps the original PlantVillage source | Kaggle listing displays CC BY-NC-SA 4.0. Research-only unless separate commercial permission is obtained; deduplicate against other copies. |
+| Kaggle Paddy Doctor competition | Rice disease classification | Data is subject to competition rules. Review permitted reuse before training or redistribution; not cleared for commercial use yet. |
+| Kaggle Cotton Plant Disease listing | Potential cotton-specific examples | Licence and provenance not yet verified. Quarantined; do not train until the original dataset terms and contents are checked. |
 
 ### Recommended starting data
 
@@ -25,13 +28,17 @@ The initial review identified the following sources. Licence status is recorded 
 - Use PlantVillage as a controlled baseline only after licence review for commercial use.
 - Use FC45DHLPD only after checking its underlying dataset provenance and removing cross-source duplicates.
 - Keep the ICAR dataset out of commercial training until written permission is obtained.
+- Kaggle is an additional discovery and download source, not a licence guarantee. Record the exact Kaggle dataset slug, version, uploader, original source, licence text and access date in the manifest before use.
+- The Kaggle PlantVillage copy is not a new independent dataset and must be deduplicated against the original PlantVillage source. Its Kaggle listing shows CC BY-NC-SA 4.0, so keep it out of commercial training unless separate permission is obtained.
+- Keep Paddy Doctor competition data quarantined until its competition rules are reviewed for the intended research and product use. Do not assume a competition notebook's Apache licence applies to the input images.
+- Keep the Kaggle cotton dataset quarantined until its dataset page, licence and original provenance are confirmed.
 - Collect new consented field photos for crops and conditions that are missing or poorly represented, especially turmeric and locally important varieties.
 
 A dataset's label on a mirror or re-upload is not a substitute for the original licence. Do not redistribute source images or trained weights until the data rights review is complete.
 
 ## Model approach
 
-The first baseline is MobileNetV3-Small with a 224 × 224 input. It is a compact starting point for a future mobile-friendly workflow, not a final model choice. Compare it against MobileNetV3-Large and EfficientNet-B0 only after a clean dataset and repeatable evaluation set exist.
+The first baseline is MobileNetV3-Small with a 224 × 224 input. It is a compact starting point for a future mobile-friendly workflow, not a final model choice. Compare it against MobileNetV3-Large and EfficientNet-B0 only after a clean dataset and repeatable evaluation set exist. Train reproducible experiments in a Kaggle GPU notebook where eligible data is available, then record the dataset versions, runtime, random seed, code commit, checkpoint hash and metrics. Compare models on the same frozen splits; do not compare scores from different test sets.
 
 Each output class is represented as a crop and condition pair, for example `Rice::Blast` or `Groundnut::Early_leaf_spot`. Keep pests, nutrient deficiencies and diseases distinct in the label map. Do not merge visually similar conditions without expert agreement.
 
