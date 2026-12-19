@@ -40,9 +40,7 @@ def summarize_external_predictions(
     f1_values = []
     for class_name in class_names:
         support = sum(true_labels[index] == class_name for index in known_indices)
-        predicted_count = sum(
-            predictions[index] == class_name for index in known_indices
-        )
+        predicted_count = sum(prediction == class_name for prediction in predictions)
         true_positive = sum(
             true_labels[index] == class_name and predictions[index] == class_name
             for index in known_indices
