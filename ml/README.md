@@ -25,6 +25,26 @@ First, review `ml/dataset_sources.csv` and the original dataset licence. A regis
 
 Before choosing or downloading a source, read [the dataset selection and audit plan](../docs/ML_DATASET_SELECTION.md). The initial priorities are Digital Green farmer-field images for independent field evaluation and the Koppal groundnut set as a crop-specific training candidate, subject to image-family and label audits. No source has been downloaded or approved for training yet.
 
+### Prepare Digital Green expert annotations
+
+Digital Green publishes one row per expert review, not one row per photograph. Group the CSV rows by `image_file` before using any labels. Download the dataset from the [official Hugging Face dataset page](https://huggingface.co/datasets/DigiGreen/Crop_Disease_Images) into a local folder, preserving its `images/` directory and `annotations.csv` file.
+
+Run the image-level adapter:
+
+```bash
+python -m ml.prepare_digigreen_annotations --annotations ml/data/raw/digitalgreen/annotations.csv --dataset-root ml/data/raw/digitalgreen --accepted-output ml/data/processed/digitalgreen_accepted.csv --review-output ml/data/processed/digitalgreen_review.csv
+```
+
+The adapter:
+- groups all expert reviews for one photograph into one record;
+- accepts only unanimous crop and single-diagnosis labels;
+- sends conflicting crop/diagnosis labels and multi-diagnosis records to a separate review queue;
+- validates image paths and image decoding;
+- deliberately ignores the source `details` field, which can contain treatment or pesticide advice;
+- does not create train/validation/test splits or claim that a source image is a verified independent plant.
+
+The accepted CSV is an image-level label inventory for manual audit and independent field evaluation. It is not directly a training manifest. Do not mix this field-evaluation source into training if it is being reserved as an independent evaluation set. Review the queue and source attribution before any further use.
+
 ### Convert a class-folder dataset
 
 Create an explicit class mapping CSV. Folder names must match the dataset's class directories exactly; do not infer crop or disease labels from folder names.
