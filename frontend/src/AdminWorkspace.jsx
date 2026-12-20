@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { LanguageSwitcher, useLanguage } from "./i18n.jsx";
+import PhoneVerificationPanel from "./PhoneVerificationPanel.jsx";
 
 function localDate(date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -204,7 +205,7 @@ export default function AdminWorkspace({ user, request, onLogout }) {
         <div className="user-menu"><LanguageSwitcher /><span>{user.full_name} · Admin</span><button className="text-button" onClick={onLogout}>{t("common.signOut")}</button></div>
       </header>
 
-      <section className="workspace-heading">
+      <PhoneVerificationPanel user={user} request={request} />\n\n      <section className="workspace-heading">
         <div><p className="eyebrow">Administration</p><h1>Platform review.</h1><p>Review owner and expert applications, assign consented crop reports and publish dated market information.</p></div>
         <button className="secondary-button" onClick={loadApplications} disabled={loading}>Refresh</button>
       </section>
