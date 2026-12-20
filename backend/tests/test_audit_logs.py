@@ -38,6 +38,31 @@ def test_audit_events_are_created_and_admin_only(monkeypatch):
                 "accept_terms": True,
             })
             assert farmer.status_code == 201
+            owner_application = client.post("/api/v1/auth/register-owner", json={
+                "full_name": "Audit Equipment Owner",
+                "phone_number": "+919876543211",
+                "email": "audit-owner@example.com",
+                "password": "A-strong-password-123",
+                "preferred_language": "en",
+                "accept_terms": True,
+                "service_village": "Bapatla",
+                "service_mandal": "Bapatla",
+                "service_district": "Bapatla",
+                "service_state": "Andhra Pradesh",
+            })
+            assert owner_application.status_code == 201
+            expert_application = client.post("/api/v1/auth/register-expert", json={
+                "full_name": "Audit Agriculture Expert",
+                "phone_number": "+919876543212",
+                "email": "audit-expert@example.com",
+                "password": "A-strong-password-123",
+                "preferred_language": "en",
+                "accept_terms": True,
+                "specialization": "Crop pathology",
+                "qualification": "MSc Agriculture",
+                "institution": "Agricultural University",
+            })
+            assert expert_application.status_code == 201
             farmer_token = farmer.json()["access_token"]
             farmer_login = client.post("/api/v1/auth/login", json={
                 "identifier": "audit-farmer@example.com",
@@ -83,6 +108,8 @@ def test_audit_events_are_created_and_admin_only(monkeypatch):
             events = listing.json()
             actions = {item["action"] for item in events}
             assert "account.registered" in actions
+            assert "account.owner_application_submitted" in actions
+            assert "account.expert_application_submitted" in actions
             assert "auth.login_succeeded" in actions
             assert "auth.login_failed" in actions
             failed_event = next(item for item in events if item["action"] == "auth.login_failed")
@@ -102,8 +129,14 @@ def test_audit_events_are_created_and_admin_only(monkeypatch):
 
             with Session(engine) as session:
                 rows = session.scalars(select(AuditLog)).all()
-                assert len(rows) >= 3
-                assert all(row.actor_role in {"farmer", "admin", "system"} for row in rows)
+                assert len(rows) >= 5
+                assert all(row.actor_role in {"farmer", "owner", "expert", "admin", "system"} for row in rows)
+                registration_events = [
+                    row for row in rows
+                    if row.action in {"account.owner_application_submitted", "account.expert_application_submitted"}
+                ]
+                assert len(registration_events) == 2
+                assert all(row.details == {"verification_status": "pending"} for row in registration_events)
                 event_id = rows[0].id
                 event = session.get(AuditLog, event_id)
                 event.action = "tampered"
