@@ -80,7 +80,7 @@ describe("language preferences", () => {
     await waitFor(() => {
       expect(screen.getByTestId("language")).toHaveTextContent("te");
     });
-    expect(screen.getByRole("alert")).toHaveTextContent("Could not save language");
+    expect(screen.getByRole("alert")).toHaveTextContent("భాషను సేవ్ చేయలేకపోయాం");
     expect(sessionStorage.getItem("sa_language")).toBe("te");
   });
 
