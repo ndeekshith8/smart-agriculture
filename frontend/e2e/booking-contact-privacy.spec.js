@@ -134,13 +134,13 @@ async function signInAs(page, role) {
 }
 
 async function openMarketplace(page) {
-  await page.getByRole("button", { name: "Equipment", exact: true }).click();
+  await page.getByRole("button", { name: "Equipment marketplace", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Equipment listings" })).toBeVisible();
 }
 
 async function openTransport(page) {
-  await page.getByRole("button", { name: "Transport" }).click();
-  await expect(page.getByRole("heading", { name: "Transport services" })).toBeVisible();
+  await page.getByRole("button", { name: "Transport services" }).click();
+  await expect(page.getByRole("heading", { name: "Vehicles" })).toBeVisible();
 }
 
 test("equipment booking: farmer request, owner acceptance, mutual consent, withdrawal and completion", async ({ page }) => {
@@ -220,7 +220,7 @@ test("transport booking: farmer request, owner acceptance and contact release af
 
   await signInAs(page, "owner");
   await openTransport(page);
-  await expect(page.getByRole("heading", { name: "Transport requests" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Transport bookings" })).toBeVisible();
   await page.getByRole("button", { name: "Accept", exact: true }).click();
   await expect(page.getByText("accepted", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Agree to share my phone" }).click();
