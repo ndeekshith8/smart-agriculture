@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -91,6 +92,17 @@ def test_audit_events_are_created_and_admin_only(monkeypatch):
                 rows = session.scalars(select(AuditLog)).all()
                 assert len(rows) >= 3
                 assert all(row.actor_role in {"farmer", "admin"} for row in rows)
+                event_id = rows[0].id
+                event = session.get(AuditLog, event_id)
+                event.action = "tampered"
+                with pytest.raises(ValueError, match="immutable"):
+                    session.commit()
+                session.rollback()
+                event = session.get(AuditLog, event_id)
+                session.delete(event)
+                with pytest.raises(ValueError, match="cannot be deleted"):
+                    session.commit()
+                session.rollback()
     finally:
         app.dependency_overrides.clear()
         Base.metadata.drop_all(engine)
