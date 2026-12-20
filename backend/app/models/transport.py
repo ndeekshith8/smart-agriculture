@@ -118,6 +118,8 @@ class TransportBooking(Base):
     notes: Mapped[str | None] = mapped_column(String(1000))
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="requested")
     decision_note: Mapped[str | None] = mapped_column(String(500))
+    farmer_contact_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    owner_contact_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
