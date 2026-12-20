@@ -144,6 +144,12 @@ def create_transport_listing(
     _require_current_owner(db, current_user.id)
     listing = TransportListing(owner_id=current_user.id, **payload.model_dump())
     db.add(listing)
+    db.flush()
+    record_audit_event(
+        db, actor=current_user, action="transport_listing.created",
+        resource_type="transport_listing", resource_id=listing.id,
+        details={"decision": "created"},
+    )
     db.commit()
     db.refresh(listing)
     return listing
@@ -171,8 +177,14 @@ def update_transport_listing(
         ).limit(1))
         if active_booking is not None:
             raise HTTPException(status_code=409, detail="This vehicle has an accepted transport booking.")
+    previous_status = listing.status
     for field, value in changes.items():
         setattr(listing, field, value)
+    record_audit_event(
+        db, actor=current_user, action="transport_listing.updated",
+        resource_type="transport_listing", resource_id=listing.id,
+        details={"decision": "updated", "previous_status": previous_status, "new_status": listing.status},
+    )
     db.commit()
     db.refresh(listing)
     return listing
