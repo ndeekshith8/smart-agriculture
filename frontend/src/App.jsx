@@ -64,6 +64,7 @@ function today() {
 export default function App() {
   const { language, setLanguage, t } = useLanguage();
   const [authMode, setAuthMode] = useState("register");
+  const [passwordResetPhone, setPasswordResetPhone] = useState("");
   const [accessToken, setAccessToken] = useState("");
   const [refreshToken, setRefreshToken] = useState("");
   const [user, setUser] = useState(null);
@@ -237,6 +238,8 @@ export default function App() {
     const isOwnerRegistration = authMode === "owner-register";
     const isExpertRegistration = authMode === "expert-register";
     const isRegistration = isFarmerRegistration || isOwnerRegistration || isExpertRegistration;
+    const isPasswordResetRequest = authMode === "password-reset-request";
+    const isPasswordResetConfirm = authMode === "password-reset-confirm";
     const body = isRegistration
       ? {
           full_name: form.get("full_name"),
@@ -263,8 +266,26 @@ export default function App() {
             service_state: form.get("service_state") || null,
           } : {}),
         }
-      : { identifier: form.get("identifier"), password: form.get("password") };
+      : isPasswordResetRequest
+        ? { phone_number: form.get("phone_number") }
+        : isPasswordResetConfirm
+          ? { phone_number: passwordResetPhone, code: form.get("code"), new_password: form.get("new_password") }
+          : { identifier: form.get("identifier"), password: form.get("password") };
     try {
+      if (isPasswordResetRequest) {
+        const result = await apiRequest("/auth/password-reset/request", { method: "POST", body });
+        setPasswordResetPhone(String(form.get("phone_number") || ""));
+        setNotice(result.message || t("auth.passwordResetSent"));
+        setAuthMode("password-reset-confirm");
+        return;
+      }
+      if (isPasswordResetConfirm) {
+        const result = await apiRequest("/auth/password-reset/confirm", { method: "POST", body });
+        setNotice(result.message || t("auth.passwordResetDone"));
+        setPasswordResetPhone("");
+        setAuthMode("login");
+        return;
+      }
       if (isOwnerRegistration) {
         const application = await apiRequest("/auth/register-owner", { method: "POST", body });
         setNotice(application.message);
@@ -402,8 +423,8 @@ export default function App() {
               <button className={authMode === "expert-register" ? "active" : ""} onClick={() => {setAuthMode("expert-register");setError("");setNotice("");}}>{t("auth.expert")}</button>
               <button className={authMode === "login" || authMode === "owner-status" || authMode === "expert-status" ? "active" : ""} onClick={() => {setAuthMode("login");setError("");setNotice("");}}>{t("auth.signIn")}</button>
             </div>
-            <h2>{authMode === "register" ? t("auth.createFarmer") : authMode === "owner-register" ? t("auth.applyOwner") : authMode === "owner-status" ? t("auth.checkOwner") : authMode === "expert-register" ? t("auth.applyExpert") : authMode === "expert-status" ? t("auth.checkExpert") : t("auth.signIn")}</h2>
-            <p className="form-help">{authMode === "register" ? t("auth.enterDetails") : authMode === "owner-register" ? t("auth.ownerHelp") : authMode === "owner-status" || authMode === "expert-status" ? t("auth.applicationHelp") : authMode === "expert-register" ? t("auth.expertHelp") : t("auth.signInHelp")}</p>
+            <h2>{authMode === "password-reset-request" || authMode === "password-reset-confirm" ? t("auth.resetPassword") : authMode === "register" ? t("auth.createFarmer") : authMode === "owner-register" ? t("auth.applyOwner") : authMode === "owner-status" ? t("auth.checkOwner") : authMode === "expert-register" ? t("auth.applyExpert") : authMode === "expert-status" ? t("auth.checkExpert") : t("auth.signIn")}</h2>
+            <p className="form-help">{authMode === "password-reset-request" ? t("auth.resetHelp") : authMode === "password-reset-confirm" ? t("auth.resetCodeHelp") : authMode === "register" ? t("auth.enterDetails") : authMode === "owner-register" ? t("auth.ownerHelp") : authMode === "owner-status" || authMode === "expert-status" ? t("auth.applicationHelp") : authMode === "expert-register" ? t("auth.expertHelp") : t("auth.signInHelp")}</p>
             {notice && <p className="message success">{notice}</p>}
             <form onSubmit={handleAuth} className="form-stack">
               {authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? (
@@ -436,14 +457,24 @@ export default function App() {
                   )}
                   <label>{t("auth.preferredLanguage")}<select name="preferred_language" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="te">తెలుగు (Telugu)</option><option value="hi">हिन्दी (Hindi)</option><option value="en">English</option></select></label>
                 </>
+              ) : authMode === "password-reset-request" ? (
+                <label>{t("auth.mobile")}<input name="phone_number" type="tel" placeholder="+91 9876543210" autoComplete="tel" pattern="\\+[1-9][0-9]{7,14}" required /></label>
+              ) : authMode === "password-reset-confirm" ? (
+                <>
+                  <label>{t("auth.mobile")}<input value={passwordResetPhone} readOnly /></label>
+                  <label>{t("auth.resetCode")}<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength="6" maxLength="6" required /></label>
+                  <label>{t("auth.newPassword")}<input name="new_password" type="password" autoComplete="new-password" minLength="10" maxLength="128" required /></label>
+                </>
               ) : (
                 <label>{t("auth.mobile")} / {t("auth.email")}<input name="identifier" autoComplete="username" required /></label>
               )}
-              <label>{t("auth.password")}<input name="password" type="password" minLength={authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? 10 : 1} autoComplete={authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? "new-password" : "current-password"} required /></label>
+              {!(isPasswordResetRequest || isPasswordResetConfirm) && <label>{t("auth.password")}<input name="password" type="password" minLength={authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? 10 : 1} autoComplete={authMode === "register" || authMode === "owner-register" || authMode === "expert-register" ? "new-password" : "current-password"} required /></label>}
               {(authMode === "register" || authMode === "owner-register" || authMode === "expert-register") && <label className="terms-row"><input type="checkbox" name="accept_terms" required /> <span>{t("auth.terms")}</span></label>}
               {error && <p className="message error">{error}</p>}
-              <button className="primary-button" type="submit" disabled={busy}>{busy ? t("common.loading") : authMode === "register" ? t("auth.createAccount") : authMode === "owner-register" ? t("auth.submitOwner") : authMode === "owner-status" || authMode === "expert-status" ? t("auth.checkApplication") : authMode === "expert-register" ? t("auth.submitExpert") : t("auth.signIn")}</button>
+              <button className="primary-button" type="submit" disabled={busy}>{busy ? t("common.loading") : isPasswordResetRequest ? t("auth.sendResetCode") : isPasswordResetConfirm ? t("auth.resetPassword") : authMode === "register" ? t("auth.createAccount") : authMode === "owner-register" ? t("auth.submitOwner") : authMode === "owner-status" || authMode === "expert-status" ? t("auth.checkApplication") : authMode === "expert-register" ? t("auth.submitExpert") : t("auth.signIn")}</button>
             </form>
+            {authMode === "login" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("password-reset-request");setError("");setNotice("");}}>{t("auth.forgotPassword")}</button>}
+            {(authMode === "password-reset-request" || authMode === "password-reset-confirm") && <button className="text-button owner-status-link" onClick={() => {setAuthMode("login");setPasswordResetPhone("");setError("");setNotice("");}}>{t("auth.backToSignIn")}</button>}
             {authMode === "login" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("owner-status");setError("");setNotice("");}}>{t("auth.checkOwnerLink")}</button>}
             {authMode === "owner-status" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("login");setError("");setNotice("");}}>{t("auth.backToSignIn")}</button>}
             {authMode === "login" && <button className="text-button owner-status-link" onClick={() => {setAuthMode("expert-status");setError("");setNotice("");}}>{t("auth.checkExpertLink")}</button>}
