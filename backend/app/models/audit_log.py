@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Index, JSON, String, Uuid, func
+from sqlalchemy import DateTime, ForeignKey, Index, JSON, String, Uuid, event, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -28,3 +28,13 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+@event.listens_for(AuditLog, "before_update")
+def prevent_audit_log_updates(mapper, connection, target):
+    raise ValueError("Audit log records are immutable.")
+
+
+@event.listens_for(AuditLog, "before_delete")
+def prevent_audit_log_deletes(mapper, connection, target):
+    raise ValueError("Audit log records cannot be deleted through the application.")
