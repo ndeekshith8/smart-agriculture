@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user, require_roles
+from app.audit import record_audit_event
 from app.db import get_db
 from app.models import OwnerProfile, TransportBooking, TransportListing, User
 from app.transport.schemas import (
@@ -267,6 +268,7 @@ def decide_transport(
     if booking.status != "requested":
         raise HTTPException(status_code=409, detail="This transport request has already been handled.")
 
+    previous_status = booking.status
     if payload.decision == "accept":
         _require_current_owner(db, current_user.id)
         listing = db.scalar(select(TransportListing).where(
@@ -288,6 +290,11 @@ def decide_transport(
     else:
         booking.status = "rejected"
     booking.decision_note = payload.note
+    record_audit_event(
+        db, actor=current_user, action="transport_booking.accepted" if payload.decision == "accept" else "transport_booking.rejected",
+        resource_type="transport_booking", resource_id=booking.id,
+        details={"decision": payload.decision, "previous_status": previous_status, "new_status": booking.status},
+    )
     db.commit()
     db.refresh(booking)
     return _booking_response(booking)
@@ -307,7 +314,13 @@ def cancel_transport(
         raise HTTPException(status_code=404, detail="Transport request not found.")
     if booking.status != "requested":
         raise HTTPException(status_code=409, detail="Only pending transport requests can be cancelled.")
+    previous_status = booking.status
     booking.status = "cancelled"
+    record_audit_event(
+        db, actor=current_user, action="transport_booking.cancelled",
+        resource_type="transport_booking", resource_id=booking.id,
+        details={"previous_status": previous_status, "new_status": booking.status},
+    )
     db.commit()
     db.refresh(booking)
     return _booking_response(booking)
@@ -327,7 +340,13 @@ def complete_transport(
         raise HTTPException(status_code=404, detail="Transport booking not found.")
     if booking.status != "accepted":
         raise HTTPException(status_code=409, detail="Only accepted transport bookings can be completed.")
+    previous_status = booking.status
     booking.status = "completed"
+    record_audit_event(
+        db, actor=current_user, action="transport_booking.completed",
+        resource_type="transport_booking", resource_id=booking.id,
+        details={"previous_status": previous_status, "new_status": booking.status},
+    )
     db.commit()
     db.refresh(booking)
     return _booking_response(booking)
