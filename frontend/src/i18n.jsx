@@ -143,7 +143,7 @@ const translations = {
     marketplace: {
       title: "Equipment marketplace", intro: "Find equipment and services listed by owners in your area.",
       transport: "Transport services", back: "Back to marketplace", search: "Search", category: "Equipment type",
-      location: "Location", price: "Price", availability: "Availability", request: "Request booking"
+      location: "Location", price: "Price", availability: "Availability", request: "Request booking",
       contactYouAgreed: "You agreed to share your phone number.",
       contactYouNotAgreed: "You have not agreed to share your phone number.",
       contactOtherAgreed: "The other party agreed to share their phone number.",
@@ -309,7 +309,7 @@ const translations = {
     marketplace: {
       title: "వ్యవసాయ పరికరాల మార్కెట్", intro: "మీ ప్రాంతంలోని యజమానులు జాబితా చేసిన పరికరాలు మరియు సేవలను వెతకండి.",
       transport: "రవాణా సేవలు", back: "మార్కెట్‌కు తిరిగి", search: "వెతకండి", category: "పరికరాల రకం",
-      location: "ప్రాంతం", price: "ధర", availability: "అందుబాటు", request: "బుకింగ్ కోరండి"
+      location: "ప్రాంతం", price: "ధర", availability: "అందుబాటు", request: "బుకింగ్ కోరండి",
       contactYouAgreed: "మీ ఫోన్ నంబర్ పంచుకోవడానికి అంగీకరించారు.",
       contactYouNotAgreed: "మీ ఫోన్ నంబర్ పంచుకోవడానికి ఇంకా అంగీకరించలేదు.",
       contactOtherAgreed: "మరో వ్యక్తి తన ఫోన్ నంబర్ పంచుకోవడానికి అంగీకరించారు.",
@@ -475,7 +475,7 @@ const translations = {
     marketplace: {
       title: "कृषि उपकरण बाज़ार", intro: "अपने क्षेत्र में मालिकों द्वारा सूचीबद्ध उपकरण और सेवाएँ खोजें।",
       transport: "परिवहन सेवाएँ", back: "बाज़ार पर वापस", search: "खोजें", category: "उपकरण का प्रकार",
-      location: "स्थान", price: "कीमत", availability: "उपलब्धता", request: "बुकिंग का अनुरोध करें"
+      location: "स्थान", price: "कीमत", availability: "उपलब्धता", request: "बुकिंग का अनुरोध करें",
       contactYouAgreed: "आपने अपना फ़ोन नंबर साझा करने की सहमति दी है।",
       contactYouNotAgreed: "आपने अभी अपना फ़ोन नंबर साझा करने की सहमति नहीं दी है।",
       contactOtherAgreed: "दूसरे पक्ष ने अपना फ़ोन नंबर साझा करने की सहमति दी है।",
