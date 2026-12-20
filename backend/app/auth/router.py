@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -17,11 +17,11 @@ from app.auth.dependencies import (
     expire_expert_verification_if_needed, expire_owner_verification_if_needed, get_current_user,
 )
 from app.auth.rate_limit import enforce_auth_attempt_rate_limit
-from app.auth.sms import SmsSender, get_sms_sender
+from app.auth.sms import SmsSender, UnconfiguredSmsSender, get_sms_sender
 from app.audit import record_audit_event
 from app.core.config import settings
 from app.auth.schemas import (
-    LanguagePreferenceUpdate, LoginRequest, PhoneVerificationConfirm, PhoneVerificationResult, RefreshRequest, RegisterRequest, TokenResponse, UserResponse,
+    LanguagePreferenceUpdate, LoginRequest, PasswordResetConfirm, PasswordResetRequest, PhoneVerificationConfirm, PhoneVerificationResult, RefreshRequest, RegisterRequest, TokenResponse, UserResponse,
 )
 from app.core.security import (
     create_access_token, create_refresh_token, decode_token, hash_password, verify_password,
@@ -87,11 +87,11 @@ def _issue_tokens(db: Session, user: User) -> TokenResponse:
 
 
 
-def _phone_otp_digest(challenge_id: UUID, code: str) -> str:
+def _phone_otp_digest(challenge_id: UUID, code: str, purpose: str = "phone-verification") -> str:
     secret = settings.auth_secret_key
     if not secret:
         raise RuntimeError("AUTH_SECRET_KEY must be configured for phone verification.")
-    message = f"phone-verification:{challenge_id}:{code}".encode("utf-8")
+    message = f"{purpose}:{challenge_id}:{code}".encode("utf-8")
     return hmac.new(secret.encode("utf-8"), message, hashlib.sha256).hexdigest()
 
 
@@ -120,6 +120,7 @@ def request_phone_verification(
     recent_count = db.scalar(
         select(func.count(PhoneVerificationChallenge.id)).where(
             PhoneVerificationChallenge.user_id == current_user.id,
+            PhoneVerificationChallenge.purpose == "phone_verification",
             PhoneVerificationChallenge.created_at >= now - timedelta(hours=1),
         )
     ) or 0
@@ -128,7 +129,7 @@ def request_phone_verification(
 
     latest = db.scalar(
         select(PhoneVerificationChallenge)
-        .where(PhoneVerificationChallenge.user_id == current_user.id)
+        .where(PhoneVerificationChallenge.user_id == current_user.id, PhoneVerificationChallenge.purpose == "phone_verification")
         .order_by(PhoneVerificationChallenge.created_at.desc())
         .limit(1)
         .with_for_update()
@@ -143,6 +144,7 @@ def request_phone_verification(
     active = db.scalars(
         select(PhoneVerificationChallenge).where(
             PhoneVerificationChallenge.user_id == current_user.id,
+            PhoneVerificationChallenge.purpose == "phone_verification",
             PhoneVerificationChallenge.consumed_at.is_(None),
         ).with_for_update()
     ).all()
@@ -154,6 +156,7 @@ def request_phone_verification(
     challenge = PhoneVerificationChallenge(
         id=challenge_id,
         user_id=current_user.id,
+        purpose="phone_verification",
         phone_number=current_user.phone_number,
         otp_digest=_phone_otp_digest(challenge_id, code),
         attempts=0,
@@ -194,6 +197,7 @@ def verify_phone_number(
         .where(
             PhoneVerificationChallenge.id == challenge_id,
             PhoneVerificationChallenge.user_id == current_user.id,
+            PhoneVerificationChallenge.purpose == "phone_verification",
         )
         .with_for_update()
     )
