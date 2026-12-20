@@ -9,7 +9,8 @@ from app.auth.dependencies import get_current_user, require_roles
 from app.audit import record_audit_event
 from app.db import get_db
 from app.marketplace.schemas import (
-    BookingCreate, BookingDecision, BookingResponse, ListingCreate,
+    BookingCreate, BookingDecision, BookingResponse, ContactConsentUpdate, ContactConsentResponse,
+    ContactParty, BookingContactDetailsResponse, ListingCreate,
     ListingResponse, ListingUpdate,
 )
 from app.models import EquipmentBooking, EquipmentListing, OwnerProfile, User
@@ -239,6 +240,82 @@ def my_bookings(
         raise HTTPException(status_code=403, detail="Farmer or owner access is required.")
     bookings = db.scalars(query.order_by(EquipmentBooking.created_at.desc())).all()
     return [_booking_response(item) for item in bookings]
+
+
+
+
+@router.put("/bookings/{booking_id}/contact-consent", response_model=ContactConsentResponse)
+def update_booking_contact_consent(
+    booking_id: UUID,
+    payload: ContactConsentUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    booking = db.scalar(select(EquipmentBooking).where(
+        EquipmentBooking.id == booking_id,
+    ).with_for_update())
+    if booking is None or current_user.id not in {booking.farmer_id, booking.owner_id}:
+        raise HTTPException(status_code=404, detail="Booking not found.")
+    if booking.status != "accepted":
+        raise HTTPException(status_code=409, detail="Contact sharing is available only for accepted bookings.")
+
+    consent_at = datetime.now(timezone.utc) if payload.share_contact else None
+    if current_user.id == booking.farmer_id:
+        booking.farmer_contact_consent_at = consent_at
+        own_consent = booking.farmer_contact_consent_at is not None
+        other_consent = booking.owner_contact_consent_at is not None
+    else:
+        booking.owner_contact_consent_at = consent_at
+        own_consent = booking.owner_contact_consent_at is not None
+        other_consent = booking.farmer_contact_consent_at is not None
+
+    record_audit_event(
+        db, actor=current_user, action="equipment_booking.contact_consent_updated",
+        resource_type="equipment_booking", resource_id=booking.id,
+        details={"decision": "granted" if payload.share_contact else "revoked"},
+    )
+    db.commit()
+    farmer = db.get(User, booking.farmer_id)
+    owner = db.get(User, booking.owner_id)
+    return ContactConsentResponse(
+        own_consent=own_consent,
+        other_party_consent=other_consent,
+        contact_details_available=(
+            booking.farmer_contact_consent_at is not None
+            and booking.owner_contact_consent_at is not None
+            and farmer is not None and bool(farmer.phone_number)
+            and owner is not None and bool(owner.phone_number)
+        ),
+    )
+
+
+@router.get("/bookings/{booking_id}/contact-details", response_model=BookingContactDetailsResponse)
+def get_booking_contact_details(
+    booking_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    booking = db.get(EquipmentBooking, booking_id)
+    if booking is None or current_user.id not in {booking.farmer_id, booking.owner_id}:
+        raise HTTPException(status_code=404, detail="Booking not found.")
+    if booking.status != "accepted":
+        raise HTTPException(status_code=409, detail="Contact details are available only for accepted bookings.")
+    if not booking.farmer_contact_consent_at or not booking.owner_contact_consent_at:
+        raise HTTPException(status_code=403, detail="Both parties must agree to share contact details.")
+    farmer = db.get(User, booking.farmer_id)
+    owner = db.get(User, booking.owner_id)
+    if farmer is None or owner is None or not farmer.phone_number or not owner.phone_number:
+        raise HTTPException(status_code=409, detail="Both accounts must have a phone number to share.")
+    record_audit_event(
+        db, actor=current_user, action="equipment_booking.contact_details_viewed",
+        resource_type="equipment_booking", resource_id=booking.id,
+        details={"decision": "released"},
+    )
+    db.commit()
+    return BookingContactDetailsResponse(
+        farmer=ContactParty(full_name=farmer.full_name, phone_number=farmer.phone_number),
+        owner=ContactParty(full_name=owner.full_name, phone_number=owner.phone_number),
+    )
 
 
 @router.post("/bookings/{booking_id}/decision", response_model=BookingResponse)
