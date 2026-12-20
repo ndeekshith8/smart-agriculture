@@ -94,12 +94,12 @@ def register(payload: RegisterRequest, response: Response, db: Session = Depends
     db.add(user)
     try:
         db.flush()
-        response = _issue_tokens(db, user)
+        tokens = _issue_tokens(db, user)
         db.commit()
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="An account already exists with these details.")
-    return cookie_token_response(response, response) if cookie_auth_enabled() else response
+    return cookie_token_response(response, tokens) if cookie_auth_enabled() else tokens
 
 
 @router.post(
