@@ -130,6 +130,12 @@ def create_listing(
     _require_verified_owner(db, current_user.id)
     listing = EquipmentListing(owner_id=current_user.id, **payload.model_dump())
     db.add(listing)
+    db.flush()
+    record_audit_event(
+        db, actor=current_user, action="equipment_listing.created",
+        resource_type="equipment_listing", resource_id=listing.id,
+        details={"decision": "created"},
+    )
     db.commit()
     db.refresh(listing)
     return listing
@@ -157,8 +163,14 @@ def update_listing(
                 status_code=409,
                 detail="This listing has an accepted booking. Complete or resolve it before pausing the listing.",
             )
+    previous_status = listing.status
     for field, value in changes.items():
         setattr(listing, field, value)
+    record_audit_event(
+        db, actor=current_user, action="equipment_listing.updated",
+        resource_type="equipment_listing", resource_id=listing.id,
+        details={"decision": "updated", "previous_status": previous_status, "new_status": listing.status},
+    )
     db.commit()
     db.refresh(listing)
     return listing
