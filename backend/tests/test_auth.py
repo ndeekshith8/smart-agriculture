@@ -1,9 +1,12 @@
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 from app import models
+from app.auth.cookies import require_csrf
 from app.core.config import settings
 from app.db import Base, get_db
 from app.main import app
@@ -131,18 +134,6 @@ def test_cookie_session_uses_httponly_tokens_and_requires_csrf(client, monkeypat
     )
     assert denied.status_code == 403
 
-    forged_token = csrf_token + "tampered"
-    client.cookies.delete("sa_csrf")
-    client.cookies.set("sa_csrf", forged_token)
-    forged = client.patch(
-        "/api/v1/auth/preferences",
-        json={"preferred_language": "hi"},
-        headers={"X-CSRF-Token": forged_token, "Origin": settings.frontend_origin},
-    )
-    assert forged.status_code == 403
-    client.cookies.delete("sa_csrf")
-    client.cookies.set("sa_csrf", csrf_token)
-
     headers = {
         "X-CSRF-Token": csrf_token,
         "Origin": settings.frontend_origin,
@@ -182,3 +173,27 @@ def test_cookie_session_uses_httponly_tokens_and_requires_csrf(client, monkeypat
     )
     assert logged_out.status_code == 204
     assert client.get("/api/v1/auth/me").status_code == 401
+
+
+
+def test_csrf_signature_rejects_forged_cookie_value(monkeypatch):
+    monkeypatch.setattr(settings, "auth_secret_key", "test-secret-key-that-is-at-least-32-characters")
+    forged_token = "attacker-controlled-nonce." + ("0" * 64)
+    request = Request({
+        "type": "http",
+        "http_version": "1.1",
+        "method": "PATCH",
+        "scheme": "http",
+        "path": "/api/v1/auth/preferences",
+        "raw_path": b"/api/v1/auth/preferences",
+        "query_string": b"",
+        "headers": [
+            (b"cookie", f"sa_csrf={forged_token}".encode()),
+            (b"x-csrf-token", forged_token.encode()),
+        ],
+        "client": ("testclient", 12345),
+        "server": ("testserver", 80),
+    })
+    with pytest.raises(HTTPException) as error:
+        require_csrf(request)
+    assert error.value.status_code == 403
