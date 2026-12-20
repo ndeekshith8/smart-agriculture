@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 from app import models
 from app.auth.cookies import require_csrf
-from app.auth.sms import get_sms_sender
+from app.auth.sms import Msg91SmsSender, UnconfiguredSmsSender, get_sms_sender
 from app.core.config import settings
 from app.db import Base, get_db
 from app.main import app
@@ -291,3 +291,77 @@ def test_phone_verification_resend_cooldown(client):
     assert first.status_code == 202
     assert second.status_code == 429
     assert len(sender.sent) == 1
+
+
+
+def test_msg91_sender_sends_backend_generated_otp(monkeypatch):
+    captured = {}
+
+    class _Response:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"type": "success", "request_id": "provider-request-id"}
+
+    def fake_post(url, **kwargs):
+        captured["url"] = url
+        captured.update(kwargs)
+        return _Response()
+
+    monkeypatch.setattr("app.auth.sms.httpx.post", fake_post)
+    sender = Msg91SmsSender(authkey="test-authkey", template_id="approved-template")
+    sender.send_verification_code("+919876543210", "123456")
+
+    assert captured["url"] == "https://control.msg91.com/api/v5/otp"
+    assert captured["params"]["template_id"] == "approved-template"
+    assert captured["params"]["mobile"] == "919876543210"
+    assert captured["params"]["otp"] == "123456"
+    assert captured["params"]["otp_length"] == "6"
+    assert captured["params"]["otp_expiry"] == "5"
+    assert captured["headers"]["authkey"] == "test-authkey"
+    assert captured["timeout"] == 8.0
+
+
+def test_msg91_sender_rejects_provider_error_without_exposing_details(monkeypatch):
+    class _Response:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"type": "error", "message": "sensitive provider detail"}
+
+    monkeypatch.setattr("app.auth.sms.httpx.post", lambda *args, **kwargs: _Response())
+    sender = Msg91SmsSender(authkey="test-authkey", template_id="approved-template")
+    with pytest.raises(HTTPException) as error:
+        sender.send_verification_code("+919876543210", "123456")
+    assert error.value.status_code == 503
+    assert "sensitive provider detail" not in error.value.detail
+    assert "test-authkey" not in error.value.detail
+
+
+def test_msg91_sender_converts_network_errors_to_service_unavailable(monkeypatch):
+    import httpx
+
+    def fail_request(*args, **kwargs):
+        raise httpx.TimeoutException("request timed out")
+
+    monkeypatch.setattr("app.auth.sms.httpx.post", fail_request)
+    sender = Msg91SmsSender(authkey="test-authkey", template_id="approved-template")
+    with pytest.raises(HTTPException) as error:
+        sender.send_verification_code("+919876543210", "123456")
+    assert error.value.status_code == 503
+
+
+def test_sms_sender_factory_requires_complete_msg91_configuration(monkeypatch):
+    monkeypatch.setattr(settings, "sms_provider", "msg91")
+    monkeypatch.setattr(settings, "msg91_authkey", "test-authkey")
+    monkeypatch.setattr(settings, "msg91_otp_template_id", "approved-template")
+    assert isinstance(get_sms_sender(), Msg91SmsSender)
+
+    monkeypatch.setattr(settings, "msg91_authkey", None)
+    assert isinstance(get_sms_sender(), UnconfiguredSmsSender)
+
+    monkeypatch.setattr(settings, "sms_provider", "disabled")
+    monkeypatch.setattr(settings, "msg91_authkey", "test-authkey")
+    assert isinstance(get_sms_sender(), UnconfiguredSmsSender)
