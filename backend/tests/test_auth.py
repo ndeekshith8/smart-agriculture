@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 from app import models
 from app.auth.cookies import require_csrf
+from app.auth.sms import get_sms_sender
 from app.core.config import settings
 from app.db import Base, get_db
 from app.main import app
@@ -197,3 +198,96 @@ def test_csrf_signature_rejects_forged_cookie_value(monkeypatch):
     with pytest.raises(HTTPException) as error:
         require_csrf(request)
     assert error.value.status_code == 403
+
+
+
+class _CapturingSmsSender:
+    def __init__(self):
+        self.sent = []
+
+    def send_verification_code(self, phone_number, code):
+        self.sent.append((phone_number, code))
+
+
+def _auth_headers(client):
+    registered = client.post("/api/v1/auth/register", json=payload())
+    assert registered.status_code == 201
+    return {"Authorization": f"Bearer {registered.json()['access_token']}"}
+
+
+def test_phone_verification_fails_closed_without_sms_provider(client):
+    headers = _auth_headers(client)
+    response = client.post("/api/v1/auth/phone-verification/request", headers=headers)
+    assert response.status_code == 503
+    profile = client.get("/api/v1/auth/me", headers=headers)
+    assert profile.json()["is_phone_verified"] is False
+
+
+def test_phone_verification_sends_no_code_in_api_and_is_single_use(client):
+    sender = _CapturingSmsSender()
+    app.dependency_overrides[get_sms_sender] = lambda: sender
+    headers = _auth_headers(client)
+
+    requested = client.post("/api/v1/auth/phone-verification/request", headers=headers)
+    assert requested.status_code == 202
+    data = requested.json()
+    assert "code" not in data
+    assert len(sender.sent) == 1
+    assert sender.sent[0][0] == "+919876543210"
+    code = sender.sent[0][1]
+    assert len(code) == 6 and code.isdigit()
+
+    verified = client.post(
+        "/api/v1/auth/phone-verification/verify",
+        headers=headers,
+        json={"challenge_id": data["challenge_id"], "code": code},
+    )
+    assert verified.status_code == 200
+    assert verified.json()["verified"] is True
+    profile = client.get("/api/v1/auth/me", headers=headers)
+    assert profile.json()["is_phone_verified"] is True
+
+    reused = client.post(
+        "/api/v1/auth/phone-verification/verify",
+        headers=headers,
+        json={"challenge_id": data["challenge_id"], "code": code},
+    )
+    assert reused.status_code == 400
+
+
+def test_phone_verification_locks_after_five_incorrect_attempts(client):
+    sender = _CapturingSmsSender()
+    app.dependency_overrides[get_sms_sender] = lambda: sender
+    headers = _auth_headers(client)
+    requested = client.post("/api/v1/auth/phone-verification/request", headers=headers)
+    challenge_id = requested.json()["challenge_id"]
+    actual_code = sender.sent[0][1]
+    wrong_code = "000000" if actual_code != "000000" else "000001"
+
+    for _ in range(5):
+        response = client.post(
+            "/api/v1/auth/phone-verification/verify",
+            headers=headers,
+            json={"challenge_id": challenge_id, "code": wrong_code},
+        )
+        assert response.status_code == 400
+
+    correct_after_lock = client.post(
+        "/api/v1/auth/phone-verification/verify",
+        headers=headers,
+        json={"challenge_id": challenge_id, "code": actual_code},
+    )
+    assert correct_after_lock.status_code == 400
+    profile = client.get("/api/v1/auth/me", headers=headers)
+    assert profile.json()["is_phone_verified"] is False
+
+
+def test_phone_verification_resend_cooldown(client):
+    sender = _CapturingSmsSender()
+    app.dependency_overrides[get_sms_sender] = lambda: sender
+    headers = _auth_headers(client)
+    first = client.post("/api/v1/auth/phone-verification/request", headers=headers)
+    second = client.post("/api/v1/auth/phone-verification/request", headers=headers)
+    assert first.status_code == 202
+    assert second.status_code == 429
+    assert len(sender.sent) == 1
