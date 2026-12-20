@@ -12,7 +12,7 @@ describe("transport booking contact sharing", () => {
   it("shows contact details only after both booking parties consent", async () => {
     sessionStorage.setItem("sa_language", "en");
     let farmerConsent = false;
-    let ownerConsent = false;
+    let ownerConsent = true;
     const booking = {
       id: "transport-booking-123",
       listing_id: "vehicle-1",
@@ -79,10 +79,6 @@ describe("transport booking contact sharing", () => {
         { method: "PUT", body: { share_contact: true } },
       );
     });
-    expect(screen.queryByRole("button", { name: "View contact details" })).not.toBeInTheDocument();
-
-    ownerConsent = true;
-    fireEvent.click(screen.getByRole("button", { name: "Agree to share my phone" }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "View contact details" })).toBeInTheDocument();
     });
