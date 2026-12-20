@@ -30,6 +30,7 @@ export default function AdminWorkspace({ user, request, onLogout }) {
   const [expertApplications, setExpertApplications] = useState([]);
   const [verifiedExperts, setVerifiedExperts] = useState([]);
   const [diseaseReports, setDiseaseReports] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
   const [expertExpiryDates, setExpertExpiryDates] = useState({});
   const [expertNotes, setExpertNotes] = useState({});
   const [expertCredentialsReviewed, setExpertCredentialsReviewed] = useState({});
@@ -46,18 +47,20 @@ export default function AdminWorkspace({ user, request, onLogout }) {
     setLoading(true);
     setError("");
     try {
-      const [pending, prices, pendingExperts, activeExperts, reports] = await Promise.all([
+      const [pending, prices, pendingExperts, activeExperts, reports, events] = await Promise.all([
         request("/admin/owner-applications"),
         request("/admin/market-prices"),
         request("/admin/expert-applications"),
         request("/admin/verified-experts"),
         request("/admin/disease-reports"),
+        request("/admin/audit-logs?limit=50"),
       ]);
       setApplications(pending);
       setMarketPrices(prices);
       setExpertApplications(pendingExperts);
       setVerifiedExperts(activeExperts);
       setDiseaseReports(reports);
+      setAuditLogs(events);
       setExpiryDates((current) => {
         const next = { ...current };
         pending.forEach((item) => {
@@ -320,6 +323,34 @@ export default function AdminWorkspace({ user, request, onLogout }) {
             ))}
           </div>
         ) : <div className="empty-state"><span className="empty-icon">✓</span><h3>No pending applications</h3><p>New owner applications will appear here for review.</p></div>}
+      </section>
+
+      <section className="admin-application-section">
+        <div className="section-title-row">
+          <div><p className="eyebrow">Security and accountability</p><h2>Recent audit activity</h2></div>
+          <span className="count-pill">{auditLogs.length}</span>
+        </div>
+        <p className="muted">Latest 50 recorded account, verification, consultation and booking actions.</p>
+        {loading ? <p className="muted">Loading audit activity...</p> : auditLogs.length ? (
+          <div className="admin-application-list">
+            {auditLogs.map((item) => (
+              <article className="admin-price-card" key={item.id}>
+                <div>
+                  <strong>{item.action.replaceAll("_", " ")}</strong>
+                  <p>{item.resource_type} · {item.resource_id || "No resource reference"}</p>
+                  <small>{new Date(item.created_at).toLocaleString("en-IN")} · {item.actor_role} account</small>
+                </div>
+                {Object.keys(item.details || {}).length > 0 && (
+                  <div className="admin-price-values">
+                    {Object.entries(item.details).map(([key, value]) => (
+                      <span key={key}>{key.replaceAll("_", " ")}: {String(value ?? "—")}</span>
+                    ))}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        ) : <div className="empty-state"><h3>No audit events yet</h3><p>Recorded security and workflow actions will appear here.</p></div>}
       </section>
 
       <footer className="workspace-footer">Smart Agriculture · Administrator actions are restricted to approved admin accounts.</footer>
