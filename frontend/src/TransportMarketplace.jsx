@@ -24,7 +24,7 @@ function estimateLabel(amount, unit) {
   return `${money(amount)} ${unit === "tonne" ? "/ tonne" : "/ trip"}`;
 }
 
-export default function TransportMarketplace({ user, request, onSwitchEquipment, onBack, onLogout }) {
+export default function TransportMarketplace({ user, request, onVerified, onSwitchEquipment, onBack, onLogout }) {
   const { t } = useLanguage();
   const isOwner = user.role === "owner";
   const [listings, setListings] = useState([]);
@@ -274,7 +274,7 @@ export default function TransportMarketplace({ user, request, onSwitchEquipment,
         <div className="user-menu"><LanguageSwitcher onChange={(next) => request("/auth/preferences", { method: "PATCH", body: { preferred_language: next } })} /><span>{user.full_name}</span><button className="text-button" onClick={onLogout}>{t("common.signOut")}</button></div>
       </header>
 
-      <PhoneVerificationPanel user={user} request={request} />\n\n      <section className="workspace-heading marketplace-heading">
+      <PhoneVerificationPanel user={user} request={request} onVerified={onVerified} />\n\n      <section className="workspace-heading marketplace-heading">
         <div><p className="eyebrow">{isOwner ? "Owner workspace" : "Farm transport"}</p><h1>{isOwner ? "Manage transport vehicles." : "Move your harvest with confidence."}</h1><p>{isOwner ? "List your vehicle and respond to transport requests." : "Share pickup, destination and load details. The vehicle owner confirms every request."}</p></div>
         <div className="marketplace-heading-actions">
           <button className="secondary-button" onClick={onSwitchEquipment}>{t("marketplace.title")}</button>
