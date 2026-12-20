@@ -23,13 +23,23 @@ const cropOptions = [["Paddy", "crops.paddy"], ["Cotton", "crops.cotton"], ["Mai
 const seasonOptions = [["kharif", "farm.kharif"], ["rabi", "farm.rabi"], ["zaid", "farm.zaid"],
   ["perennial", "farm.perennial"], ["other", "farm.notSure"]];
 
+function readCsrfCookie() {
+  if (typeof document === "undefined") return "";
+  const item = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("sa_csrf="));
+  return item ? decodeURIComponent(item.slice("sa_csrf=".length)) : "";
+}
+
 async function apiRequest(path, { method = "GET", body, token, responseType = "json", headers: extraHeaders = {} } = {}) {
   const headers = { ...extraHeaders };
+  if (!["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())) {
+    const csrfToken = readCsrfCookie();
+    if (csrfToken) headers["X-CSRF-Token"] = csrfToken;
+  }
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   if (body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(`${API_BASE}${path}`, {
-    method, headers, body: body === undefined ? undefined : (isFormData ? body : JSON.stringify(body)),
+    method, headers, credentials: "include", body: body === undefined ? undefined : (isFormData ? body : JSON.stringify(body)),
   });
   if (response.status === 204) return null;
   if (!response.ok) {
@@ -75,8 +85,13 @@ export default function App() {
   function saveSession(session) {
     setAccessToken(session.access_token);
     setRefreshToken(session.refresh_token);
-    sessionStorage.setItem("sa_access_token", session.access_token);
-    sessionStorage.setItem("sa_refresh_token", session.refresh_token);
+    if (session.access_token && session.refresh_token) {
+      sessionStorage.setItem("sa_access_token", session.access_token);
+      sessionStorage.setItem("sa_refresh_token", session.refresh_token);
+    } else {
+      sessionStorage.removeItem("sa_access_token");
+      sessionStorage.removeItem("sa_refresh_token");
+    }
     setUser(session.user);
     setLanguage(session.user.preferred_language || "te");
   }
@@ -123,7 +138,20 @@ export default function App() {
     async function restoreSession() {
       const savedAccess = sessionStorage.getItem("sa_access_token");
       const savedRefresh = sessionStorage.getItem("sa_refresh_token");
-      if (!savedAccess || !savedRefresh) return;
+      if (!savedAccess && !savedRefresh) {
+        try {
+          const profile = await apiRequest("/auth/me");
+          if (mounted) {
+            setUser(profile);
+            setLanguage(profile.preferred_language || "te");
+            setShowMarketplace(profile.role === "owner");
+            await loadWorkspace("", profile);
+          }
+        } catch {
+          // No cookie session is active; the sign-in screen remains visible.
+        }
+        return;
+      }
       try {
         let token = savedAccess;
         let profile;
@@ -132,7 +160,7 @@ export default function App() {
         } catch (err) {
           if (err.status !== 401) throw err;
           const renewed = await apiRequest("/auth/refresh", {
-            method: "POST", body: { refresh_token: savedRefresh },
+            method: "POST", body: savedRefresh ? { refresh_token: savedRefresh } : undefined,
           });
           token = renewed.access_token;
           sessionStorage.setItem("sa_access_token", renewed.access_token);
@@ -163,9 +191,9 @@ export default function App() {
     try {
       return await apiRequest(path, { ...options, token: accessToken });
     } catch (err) {
-      if (err.status !== 401 || !refreshToken || path === "/auth/refresh") throw err;
+      if (err.status !== 401 || path === "/auth/refresh") throw err;
       const renewed = await apiRequest("/auth/refresh", {
-        method: "POST", body: { refresh_token: refreshToken },
+        method: "POST", body: refreshToken ? { refresh_token: refreshToken } : undefined,
       });
       saveSession(renewed);
       return apiRequest(path, { ...options, token: renewed.access_token });
@@ -337,11 +365,11 @@ export default function App() {
 
   async function handleLogout() {
     try {
-      if (refreshToken) {
-        await apiRequest("/auth/logout", {
-          method: "POST", body: { refresh_token: refreshToken }, token: accessToken,
-        });
-      }
+      await apiRequest("/auth/logout", {
+        method: "POST",
+        body: refreshToken ? { refresh_token: refreshToken } : undefined,
+        token: accessToken || undefined,
+      });
     } catch {
       // Local session is cleared even if the network is unavailable.
     }
