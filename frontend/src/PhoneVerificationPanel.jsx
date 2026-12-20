@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLanguage } from "./i18n.jsx";
 
-export default function PhoneVerificationPanel({ user, request }) {
+export default function PhoneVerificationPanel({ user, request, onVerified }) {
   const { t } = useLanguage();
   const [challengeId, setChallengeId] = useState("");
   const [code, setCode] = useState("");
