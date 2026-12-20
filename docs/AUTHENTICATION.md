@@ -21,7 +21,7 @@ Set AUTH_SECRET_KEY to a cryptographically random value of at least 32 character
 
 The current registration flow does not claim that a phone number or email address has been verified. The backend now includes an optional MSG91 delivery adapter, but SMS remains disabled by default until the account credentials and an approved OTP/DLT template are configured. Before production, complete real-device delivery tests and enforce phone verification before any sensitive action that requires a verified number.
 
-Login and OTP endpoints also need shared rate limiting (for example, Redis-backed limits) before public production use. Owner and expert onboarding, administrator provisioning, administrator MFA, password recovery and security event auditing remain follow-up work.
+PostgreSQL-backed shared rate limiting is implemented for login and OTP request/verification endpoints. It still needs production load testing and operational monitoring before public launch. Owner and expert onboarding, administrator provisioning, administrator MFA, password recovery and security event auditing remain follow-up work.
 
 
 ## Phone verification foundation
