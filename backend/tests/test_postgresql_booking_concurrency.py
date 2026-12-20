@@ -83,7 +83,7 @@ def _run_two_acceptances(call, booking_ids, owner):
                     session,
                     owner,
                 )
-                return response.status
+                return 200 if response.status == "accepted" else response.status
             except HTTPException as exc:
                 return exc.status_code
 
