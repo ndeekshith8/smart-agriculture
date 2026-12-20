@@ -84,7 +84,11 @@ describe("transport booking contact sharing", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "View contact details" }));
-    expect(await screen.findByText("+919999999999")).toBeInTheDocument();
-    expect(screen.getByText("+919876543210")).toBeInTheDocument();
+    expect(await screen.findByText((_, element) =>
+      element?.tagName === "P" && element.textContent.includes("+919999999999")
+    )).toBeInTheDocument();
+    expect(screen.getByText((_, element) =>
+      element?.tagName === "P" && element.textContent.includes("+919876543210")
+    )).toBeInTheDocument();
   });
 });
