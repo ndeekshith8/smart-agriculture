@@ -166,6 +166,12 @@ def test_listing_and_booking_lifecycle(client):
     assert requested.status_code == 201
     booking_id = requested.json()["id"]
     assert requested.json()["status"] == "requested"
+    premature_consent = client.put(
+        f"/api/v1/marketplace/bookings/{booking_id}/contact-consent",
+        json={"share_contact": True},
+        headers={"Authorization": f"Bearer {farmer_token}"},
+    )
+    assert premature_consent.status_code == 409
 
     accepted = client.post(
         f"/api/v1/marketplace/bookings/{booking_id}/decision",
@@ -175,6 +181,15 @@ def test_listing_and_booking_lifecycle(client):
     assert accepted.status_code == 200
     assert accepted.json()["status"] == "accepted"
     assert "phone_number" not in accepted.json()
+
+    outsider_token = register_farmer(
+        client, "Another Farmer", "+919876543212", "another@example.com"
+    )
+    outsider_access = client.get(
+        f"/api/v1/marketplace/bookings/{booking_id}/contact-details",
+        headers={"Authorization": f"Bearer {outsider_token}"},
+    )
+    assert outsider_access.status_code == 404
 
     hidden_before_consent = client.get(
         f"/api/v1/marketplace/bookings/{booking_id}/contact-details",
