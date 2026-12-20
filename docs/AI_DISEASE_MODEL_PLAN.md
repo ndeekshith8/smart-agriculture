@@ -13,7 +13,7 @@ The initial review identified the following sources. Licence status is recorded 
 | Dataset | Useful coverage | Licence and intended use |
 |---|---|---|
 | PlantVillage | 54,306 images, 14 crop species and 26 diseases; useful as a controlled-background baseline | CC BY-SA 3.0. Keep separate until share-alike implications for a commercial model are reviewed. |
-| PlantDoc | 2,598 images across 13 species and up to 17 disease classes; useful as a cross-dataset test of less controlled images | CC BY 4.0 with attribution. |
+| PlantDoc | Paper reports 2,598 images; current repository tree has 2,578 files in 28 folders, with exact duplicates crossing the supplied split and some conflicting labels | Repository states CC BY 4.0, but internet-scraped underlying image rights are unverified; quarantined pending rights and label review. Not a clean test set. |
 | Digital Green Crop Disease Expert Annotations | 989 crop photographs and 1,026 annotations across 74 crop types and 145 diagnosis labels; includes Andhra Pradesh and Telangana examples | CC BY 4.0 with attribution. Use image, crop and diagnosis fields only; do not train on the free-text advisory field. |
 | FC45DHLPD | 15 crops and 45 disease/healthy categories, including rice, chilli, groundnut and cotton | CC BY 4.0 is stated on the dataset page, but the dataset combines multiple sources. Verify provenance, underlying licences and duplicates before using it in a commercial model. |
 | Groundnut field dataset | 10,361 images across six conditions, sourced from 3,059 original field images with cropping/augmentation; collected in Koppal, Karnataka | CC BY 4.0 with attribution. Keep augmented variants grouped with their original capture during splitting. |
@@ -24,7 +24,7 @@ The initial review identified the following sources. Licence status is recorded 
 
 ### Recommended starting data
 
-- Use PlantDoc, Digital Green and the groundnut dataset as the first CC BY 4.0 evaluation/training candidates, subject to attribution and source verification.
+- Keep Digital Green as an independent field-style evaluation source. Audit Groundnut Koppal as the first crop-specific training candidate. Keep PlantDoc quarantined until duplicate, label and underlying image-rights reviews are complete.
 - Use PlantVillage as a controlled baseline only after licence review for commercial use.
 - Use FC45DHLPD only after checking its underlying dataset provenance and removing cross-source duplicates.
 - Keep the ICAR dataset out of commercial training until written permission is obtained.
