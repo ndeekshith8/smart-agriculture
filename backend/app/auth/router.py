@@ -14,6 +14,7 @@ from app.auth.dependencies import (
     expire_expert_verification_if_needed, expire_owner_verification_if_needed, get_current_user,
 )
 from app.auth.rate_limit import enforce_auth_attempt_rate_limit
+from app.audit import record_audit_event
 from app.auth.schemas import (
     LanguagePreferenceUpdate, LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserResponse,
 )
@@ -95,6 +96,7 @@ def register(payload: RegisterRequest, response: Response, db: Session = Depends
     try:
         db.flush()
         tokens = _issue_tokens(db, user)
+        record_audit_event(db, actor=user, action="account.registered", resource_type="user", resource_id=user.id)
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -314,6 +316,7 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
             detail = "This account is not currently active."
         raise HTTPException(status_code=403, detail=detail)
     tokens = _issue_tokens(db, user)
+    record_audit_event(db, actor=user, action="auth.login_succeeded", resource_type="user", resource_id=user.id)
     db.commit()
     return cookie_token_response(response, tokens) if cookie_auth_enabled() else tokens
 
@@ -375,7 +378,8 @@ def logout(
         auth_session = db.get(AuthSession, session_id)
         if auth_session and auth_session.user_id == current_user.id and auth_session.revoked_at is None:
             auth_session.revoked_at = datetime.now(timezone.utc)
-            db.commit()
+    record_audit_event(db, actor=current_user, action="auth.logout", resource_type="user", resource_id=current_user.id)
+    db.commit()
     clear_auth_cookies(response)
     return None
 
