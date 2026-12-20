@@ -125,6 +125,12 @@ def test_owner_can_create_listing_and_farmer_can_search(client):
     owner_token = register_owner(client)
     farmer_token = register_farmer(client, "Ravi Kumar", "+919876543210", "ravi@example.com")
     listing = create_listing(client, owner_token)
+    updated = client.patch(
+        f"/api/v1/marketplace/listings/{listing['id']}",
+        json={"description": "Updated field preparation service."},
+        headers={"Authorization": f"Bearer {owner_token}"},
+    )
+    assert updated.status_code == 200
     response = client.get(
         "/api/v1/marketplace/listings?category=tractor&district=Bapatla",
         headers={"Authorization": f"Bearer {farmer_token}"},
@@ -133,6 +139,10 @@ def test_owner_can_create_listing_and_farmer_can_search(client):
     assert [item["id"] for item in response.json()] == [listing["id"]]
     assert "owner_id" not in response.json()[0]
     assert "phone_number" not in response.json()[0]
+    with Session(app.state.test_engine) as session:
+        actions = set(session.scalars(select(AuditLog.action)).all())
+        assert "equipment_listing.created" in actions
+        assert "equipment_listing.updated" in actions
 
 
 def test_farmer_cannot_create_owner_listing(client):
