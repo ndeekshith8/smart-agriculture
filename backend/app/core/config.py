@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     auth_secret_key: str | None = None
     auth_cookie_mode: bool = False
     auth_cookie_secure: bool = True
+    auth_cookie_domain: str | None = None
     access_token_minutes: int = 15
     refresh_token_days: int = 7
     weather_provider: str = "disabled"
