@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://smart_agri:change_this_password@localhost:5432/smart_agriculture"
     frontend_origin: str = "http://localhost:5173"
     auth_secret_key: str | None = None
+    auth_cookie_mode: bool = False
+    auth_cookie_secure: bool = True
     access_token_minutes: int = 15
     refresh_token_days: int = 7
     weather_provider: str = "disabled"
