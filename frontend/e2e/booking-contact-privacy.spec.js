@@ -238,6 +238,6 @@ test("transport booking: farmer request, owner acceptance and contact release af
   await page.getByRole("button", { name: "Agree to share my phone" }).click();
   await page.getByRole("button", { name: "View contact details" }).click();
   await expect(page.getByText(/\+919999999999/)).toBeVisible();
-  await expect(page.getByText(/\+919876543210/)).toBeVisible();
+  await expect(page.getByText("+919876543210", { exact: true })).toBeVisible();
   expect(state.contactViews).toBe(1);
 });
