@@ -157,4 +157,45 @@ describe("farmer first-use journey", () => {
       )).toBe(true);
     });
   });
+
+  it("lets a user request a password reset and set a new password with an SMS code", async () => {
+    fetch.mockImplementation(async (url, options = {}) => {
+      if (url.endsWith("/auth/password-reset/request") && options.method === "POST") {
+        return jsonResponse({ message: "If an account with a verified phone number exists, a reset code will be sent." }, 202);
+      }
+      if (url.endsWith("/auth/password-reset/confirm") && options.method === "POST") {
+        return jsonResponse({ message: "Password updated. Sign in again with your new password." });
+      }
+      throw new Error(`Unexpected API request: ${options.method || "GET"} ${url}`);
+    });
+
+    const user = userEvent.setup();
+    render(
+      <LanguageProvider>
+        <App />
+      </LanguageProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.click(screen.getByRole("button", { name: "Forgot password?" }));
+    await user.type(screen.getByLabelText("Mobile number"), "+919876543210");
+    await user.click(screen.getByRole("button", { name: "Send reset code" }));
+
+    expect(await screen.findByText("Enter the six-digit code sent to your verified mobile number and choose a new password.")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Six-digit reset code"), "654321");
+    await user.type(screen.getByLabelText("New password"), "NewStrongPass456!");
+    await user.click(screen.getByRole("button", { name: "Reset password" }));
+
+    expect(await screen.findByText("Password updated. Sign in again with your new password.")).toBeInTheDocument();
+    expect(fetch.mock.calls.some(([url, options]) =>
+      url.endsWith("/auth/password-reset/request") &&
+      JSON.parse(options.body).phone_number === "+919876543210"
+    )).toBe(true);
+    expect(fetch.mock.calls.some(([url, options]) =>
+      url.endsWith("/auth/password-reset/confirm") &&
+      JSON.parse(options.body).code === "654321" &&
+      JSON.parse(options.body).new_password === "NewStrongPass456!"
+    )).toBe(true);
+  });
+
 });
