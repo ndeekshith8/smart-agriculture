@@ -234,7 +234,7 @@ export default function App() {
   }
 
   async function requestPhoneCode() {
-    setPhoneBusy(true); setPhoneError(""); setPhoneMessage(""); setPhoneChallengeId(""); setPhoneCode("");
+    setPhoneBusy(true); setPhoneError(""); setPhoneMessage("");
     try {
       const result = await authenticatedRequest("/auth/phone-verification/request", { method: "POST" });
       setPhoneChallengeId(result.challenge_id);
@@ -551,7 +551,7 @@ export default function App() {
                   <label>{t("profile.phoneCode")}<input
                     name="phone_verification_code" type="text" inputMode="numeric" autoComplete="one-time-code"
                     pattern="[0-9]{6}" minLength={6} maxLength={6} value={phoneCode}
-                    onChange={(event) => setPhoneCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+                    onChange={(event) => setPhoneCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                     required
                   /></label>
                   <p className="form-help">{t("profile.phoneCodeExpiry")}</p>
