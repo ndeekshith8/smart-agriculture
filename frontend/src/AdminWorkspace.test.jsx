@@ -32,7 +32,7 @@ describe("AdminWorkspace audit activity", () => {
       </LanguageProvider>,
     );
 
-    expect(await screen.findByText("auth.login.succeeded")).toBeInTheDocument();
+    expect(await screen.findByText("auth.login succeeded")).toBeInTheDocument();
     expect(screen.getByText("user · user-123")).toBeInTheDocument();
     expect(screen.getByText("new status: active")).toBeInTheDocument();
     expect(request).toHaveBeenCalledWith("/admin/audit-logs?limit=50");
