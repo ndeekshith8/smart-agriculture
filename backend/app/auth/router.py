@@ -1,9 +1,12 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import hashlib
+import hmac
+import secrets
 from uuid import UUID, uuid4
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -14,15 +17,17 @@ from app.auth.dependencies import (
     expire_expert_verification_if_needed, expire_owner_verification_if_needed, get_current_user,
 )
 from app.auth.rate_limit import enforce_auth_attempt_rate_limit
+from app.auth.sms import SmsSender, get_sms_sender
 from app.audit import record_audit_event
+from app.core.config import settings
 from app.auth.schemas import (
-    LanguagePreferenceUpdate, LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserResponse,
+    LanguagePreferenceUpdate, LoginRequest, PhoneVerificationConfirm, PhoneVerificationResult, RefreshRequest, RegisterRequest, TokenResponse, UserResponse,
 )
 from app.core.security import (
     create_access_token, create_refresh_token, decode_token, hash_password, verify_password,
 )
 from app.db import get_db
-from app.models import AgriculturalExpertProfile, AuthSession, FarmerProfile, OwnerProfile, User
+from app.models import AgriculturalExpertProfile, AuthSession, FarmerProfile, OwnerProfile, PhoneVerificationChallenge, User
 from app.experts.schemas import (
     ExpertApplicationResponse, ExpertApplicationStatusResponse, ExpertRegisterRequest,
 )
@@ -79,6 +84,141 @@ def _issue_tokens(db: Session, user: User) -> TokenResponse:
         expires_in=expires_in,
         user=_user_response(user),
     )
+
+
+
+def _phone_otp_digest(challenge_id: UUID, code: str) -> str:
+    secret = settings.auth_secret_key
+    if not secret:
+        raise RuntimeError("AUTH_SECRET_KEY must be configured for phone verification.")
+    message = f"phone-verification:{challenge_id}:{code}".encode("utf-8")
+    return hmac.new(secret.encode("utf-8"), message, hashlib.sha256).hexdigest()
+
+
+@router.post("/phone-verification/request", status_code=status.HTTP_202_ACCEPTED)
+def request_phone_verification(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    sms_sender: SmsSender = Depends(get_sms_sender),
+):
+    if not current_user.phone_number:
+        raise HTTPException(status_code=400, detail="Add a phone number before requesting verification.")
+    if current_user.is_phone_verified:
+        raise HTTPException(status_code=409, detail="This phone number is already verified.")
+
+    now = datetime.now(timezone.utc)
+    recent_count = db.scalar(
+        select(func.count(PhoneVerificationChallenge.id)).where(
+            PhoneVerificationChallenge.user_id == current_user.id,
+            PhoneVerificationChallenge.created_at >= now - timedelta(hours=1),
+        )
+    ) or 0
+    if recent_count >= 3:
+        raise HTTPException(status_code=429, detail="Too many verification messages. Try again later.")
+
+    latest = db.scalar(
+        select(PhoneVerificationChallenge)
+        .where(PhoneVerificationChallenge.user_id == current_user.id)
+        .order_by(PhoneVerificationChallenge.created_at.desc())
+        .limit(1)
+        .with_for_update()
+    )
+    if latest is not None:
+        created_at = latest.created_at
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=timezone.utc)
+        if (now - created_at).total_seconds() < 60:
+            raise HTTPException(status_code=429, detail="Please wait before requesting another code.")
+
+    active = db.scalars(
+        select(PhoneVerificationChallenge).where(
+            PhoneVerificationChallenge.user_id == current_user.id,
+            PhoneVerificationChallenge.consumed_at.is_(None),
+        ).with_for_update()
+    ).all()
+    for previous in active:
+        previous.consumed_at = now
+
+    challenge_id = uuid4()
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    challenge = PhoneVerificationChallenge(
+        id=challenge_id,
+        user_id=current_user.id,
+        phone_number=current_user.phone_number,
+        otp_digest=_phone_otp_digest(challenge_id, code),
+        attempts=0,
+        expires_at=now + timedelta(minutes=5),
+    )
+    db.add(challenge)
+    try:
+        db.flush()
+        sms_sender.send_verification_code(current_user.phone_number, code)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return {
+        "challenge_id": str(challenge_id),
+        "expires_in_seconds": 300,
+        "resend_after_seconds": 60,
+        "message": "A verification code has been sent if delivery is available.",
+    }
+
+
+@router.post("/phone-verification/verify", response_model=PhoneVerificationResult)
+def verify_phone_number(
+    payload: PhoneVerificationConfirm,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        challenge_id = UUID(payload.challenge_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="The verification request is invalid.")
+
+    challenge = db.scalar(
+        select(PhoneVerificationChallenge)
+        .where(
+            PhoneVerificationChallenge.id == challenge_id,
+            PhoneVerificationChallenge.user_id == current_user.id,
+        )
+        .with_for_update()
+    )
+    if challenge is None:
+        raise HTTPException(status_code=400, detail="The verification code is invalid or expired.")
+
+    now = datetime.now(timezone.utc)
+    expiry = challenge.expires_at
+    if expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+    if (
+        challenge.consumed_at is not None
+        or challenge.attempts >= 5
+        or expiry <= now
+        or challenge.phone_number != current_user.phone_number
+    ):
+        raise HTTPException(status_code=400, detail="The verification code is invalid or expired.")
+
+    expected = _phone_otp_digest(challenge.id, payload.code)
+    if not hmac.compare_digest(challenge.otp_digest, expected):
+        challenge.attempts += 1
+        if challenge.attempts >= 5:
+            challenge.consumed_at = now
+        db.commit()
+        raise HTTPException(status_code=400, detail="The verification code is invalid or expired.")
+
+    challenge.consumed_at = now
+    current_user.is_phone_verified = True
+    record_audit_event(
+        db,
+        actor=current_user,
+        action="auth.phone_verified",
+        resource_type="user",
+        resource_id=current_user.id,
+        details={"decision": "verified"},
+    )
+    db.commit()
+    return PhoneVerificationResult(verified=True, message="Phone number verified successfully.")
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
