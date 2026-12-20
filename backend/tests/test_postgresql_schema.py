@@ -90,6 +90,28 @@ def test_booking_state_and_date_guards_exist_in_postgresql():
         )
 
 
+def test_booking_contact_consent_columns_exist_in_postgresql():
+    _require_postgresql()
+
+    inspector = inspect(engine)
+    expected_columns = {
+        "equipment_bookings": {
+            "farmer_contact_consent_at",
+            "owner_contact_consent_at",
+        },
+        "transport_bookings": {
+            "farmer_contact_consent_at",
+            "owner_contact_consent_at",
+        },
+    }
+    for table, expected_names in expected_columns.items():
+        actual_names = {column["name"] for column in inspector.get_columns(table)}
+        assert expected_names.issubset(actual_names), (
+            f"{table} is missing contact consent columns: "
+            f"{sorted(expected_names - actual_names)}"
+        )
+
+
 def test_booking_lookup_indexes_exist_in_postgresql():
     _require_postgresql()
 
