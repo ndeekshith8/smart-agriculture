@@ -144,6 +144,12 @@ def test_farmer_can_search_transport_and_create_booking(client):
     owner_token = register_owner(client)
     farmer_token = register_farmer(client, "Ravi Kumar", "+919876543210", "ravi@example.com")
     listing = create_listing(client, owner_token)
+    updated = client.patch(
+        f"/api/v1/transport/listings/{listing['id']}",
+        json={"description": "Updated farm produce transport service."},
+        headers={"Authorization": f"Bearer {owner_token}"},
+    )
+    assert updated.status_code == 200
 
     search = client.get(
         "/api/v1/transport/listings?vehicle_type=pickup&district=Bapatla",
@@ -153,6 +159,10 @@ def test_farmer_can_search_transport_and_create_booking(client):
     assert [item["id"] for item in search.json()] == [listing["id"]]
     assert "owner_id" not in search.json()[0]
     assert "phone_number" not in search.json()[0]
+    with Session(app.state.test_engine) as session:
+        actions = set(session.scalars(select(AuditLog.action)).all())
+        assert "transport_listing.created" in actions
+        assert "transport_listing.updated" in actions
 
     start = date.today() + timedelta(days=3)
     booking = request_transport(client, farmer_token, listing["id"], start)
