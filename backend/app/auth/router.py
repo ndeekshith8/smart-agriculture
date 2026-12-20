@@ -139,7 +139,7 @@ def request_phone_verification(
         if created_at.tzinfo is None:
             created_at = created_at.replace(tzinfo=timezone.utc)
         if (now - created_at).total_seconds() < 60:
-            raise HTTPException(status_code=429, detail="Please wait before requesting another code.")
+            return generic_response
 
     active = db.scalars(
         select(PhoneVerificationChallenge).where(
@@ -636,7 +636,7 @@ def request_password_reset(
         )
     ) or 0
     if recent_count >= 3:
-        raise HTTPException(status_code=429, detail="Too many recovery requests. Try again later.")
+        return generic_response
 
     latest = db.scalar(
         select(PhoneVerificationChallenge)
