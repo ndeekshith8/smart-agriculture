@@ -38,6 +38,11 @@ def test_audit_events_are_created_and_admin_only(monkeypatch):
             })
             assert farmer.status_code == 201
             farmer_token = farmer.json()["access_token"]
+            farmer_login = client.post("/api/v1/auth/login", json={
+                "identifier": "audit-farmer@example.com",
+                "password": "A-strong-password-123",
+            })
+            assert farmer_login.status_code == 200
 
             farmer_events = client.get(
                 "/api/v1/admin/audit-logs",
