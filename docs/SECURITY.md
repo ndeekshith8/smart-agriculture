@@ -51,3 +51,8 @@ Security is part of each feature, not a final checklist item.
 ## Release rule
 
 Do not deploy with unresolved critical security issues. A checklist or automated scan does not prove that an application is secure; test the actual workflows and review the results.
+
+
+## Login abuse protection
+
+The sign-in endpoint applies shared, PostgreSQL-backed fixed-window limits: up to 20 attempts per source IP per minute and up to 5 attempts for an IP-and-identifier pair per 15 minutes. Rate-limit keys are HMAC-SHA256 fingerprints; raw IP addresses and submitted identifiers are not stored in the rate-limit table. Rejected requests return HTTP 429 with `Retry-After`. Expired counters are pruned during sign-in requests. The implementation deliberately does not trust client-supplied forwarding headers; production deployments behind a reverse proxy must configure trusted proxy handling at the deployment boundary before relying on source-IP limits. Non-PostgreSQL development/test databases bypass this PostgreSQL-specific control; production fails closed if the database dialect is not PostgreSQL.
