@@ -41,6 +41,8 @@ jobs:
         run: pytest
       - name: Verify PostgreSQL schema constraints
         run: pytest -q tests/test_postgresql_schema.py
+      - name: Verify PostgreSQL booking concurrency
+        run: pytest -q tests/test_postgresql_booking_concurrency.py -vv
       - name: Run ML dataset validation tests
         run: PYTHONPATH=.. pytest ../ml/tests
       - name: Compile ML training scripts
