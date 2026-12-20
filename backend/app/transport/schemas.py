@@ -136,5 +136,7 @@ class TransportBookingResponse(BaseModel):
     notes: str | None
     status: BookingStatus
     decision_note: str | None
+    farmer_contact_consent: bool = False
+    owner_contact_consent: bool = False
     created_at: datetime
     listing_title: str | None = None
