@@ -29,7 +29,11 @@ IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 
 
 def request_json(url: str) -> dict:
-    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "SmartAgricultureDatasetIntake/1.0"})
+    headers = {"Accept": "application/json", "User-Agent": "SmartAgricultureDatasetIntake/1.0"}
+    token = os.environ.get("MENDELEY_ACCESS_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=60) as response:
         return json.loads(response.read().decode("utf-8"))
 
@@ -48,7 +52,12 @@ def download_archive(source: dict, output: Path) -> dict:
     deadline = time.time() + 15 * 60
     metadata = {}
     while time.time() < deadline:
-        metadata = request_json(metadata_url)
+        try:
+            metadata = request_json(metadata_url)
+        except urllib.error.HTTPError as error:
+            if error.code == 401:
+                raise RuntimeError("Mendeley API returned HTTP 401. Add a Mendeley API bearer token as the MENDELEY_ACCESS_TOKEN repository secret, or supply the archives manually; no files were downloaded.") from error
+            raise
         status = str(metadata.get("status", "")).upper()
         download_url = metadata.get("url")
         if download_url:
@@ -62,7 +71,11 @@ def download_archive(source: dict, output: Path) -> dict:
     parsed = urllib.parse.urlparse(download_url)
     if parsed.scheme != "https":
         raise RuntimeError(f"{source['name']}: refusing non-HTTPS download URL")
-    req = urllib.request.Request(download_url, headers={"User-Agent": "SmartAgricultureDatasetIntake/1.0"})
+    headers = {"User-Agent": "SmartAgricultureDatasetIntake/1.0"}
+    token = os.environ.get("MENDELEY_ACCESS_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(download_url, headers=headers)
     target = output / f"{source['name']}_v{version}.zip"
     total = 0
     with urllib.request.urlopen(req, timeout=120) as response, target.open("wb") as sink:
