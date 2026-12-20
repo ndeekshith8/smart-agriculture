@@ -20,6 +20,8 @@ jobs:
   acquire-and-inventory:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      MENDELEY_ACCESS_TOKEN: ${{ secrets.MENDELEY_ACCESS_TOKEN }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
