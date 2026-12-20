@@ -320,7 +320,7 @@ def get_booking_contact_details(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    booking = db.get(TransportBooking, booking_id)
+    booking = db.scalar(select(TransportBooking).where(TransportBooking.id == booking_id).with_for_update())
     if booking is None or current_user.id not in {booking.farmer_id, booking.owner_id}:
         raise HTTPException(status_code=404, detail="Booking not found.")
     if booking.status != "accepted":
