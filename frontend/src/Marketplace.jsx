@@ -23,7 +23,7 @@ function priceLabel(amount, unit) {
   return `${value} ${label.replace("per ", "/")}`;
 }
 
-export default function Marketplace({ user, request, initialTransport = false, onBack, onLogout }) {
+export default function Marketplace({ user, request, onVerified, initialTransport = false, onBack, onLogout }) {
   const { t } = useLanguage();
   const isOwner = user.role === "owner";
   const [showTransport, setShowTransport] = useState(initialTransport);
@@ -255,7 +255,7 @@ export default function Marketplace({ user, request, initialTransport = false, o
   }
 
   if (showTransport) {
-    return <TransportMarketplace user={user} request={request} onSwitchEquipment={() => setShowTransport(false)} onBack={onBack} onLogout={onLogout} />;
+    return <TransportMarketplace user={user} request={request} onVerified={onVerified} onSwitchEquipment={() => setShowTransport(false)} onBack={onBack} onLogout={onLogout} />;
   }
 
   return (
@@ -269,7 +269,7 @@ export default function Marketplace({ user, request, initialTransport = false, o
         </div>
       </header>
 
-      <PhoneVerificationPanel user={user} request={request} />\n\n      <section className="workspace-heading marketplace-heading">
+      <PhoneVerificationPanel user={user} request={request} onVerified={onVerified} />\n\n      <section className="workspace-heading marketplace-heading">
         <div>
           <p className="eyebrow">{isOwner ? "Owner workspace" : "Farm services"}</p>
           <h1>{t("marketplace.title")}</h1>
