@@ -176,6 +176,56 @@ def test_listing_and_booking_lifecycle(client):
     assert accepted.json()["status"] == "accepted"
     assert "phone_number" not in accepted.json()
 
+    hidden_before_consent = client.get(
+        f"/api/v1/marketplace/bookings/{booking_id}/contact-details",
+        headers={"Authorization": f"Bearer {farmer_token}"},
+    )
+    assert hidden_before_consent.status_code == 403
+
+    farmer_consent = client.put(
+        f"/api/v1/marketplace/bookings/{booking_id}/contact-consent",
+        json={"share_contact": True},
+        headers={"Authorization": f"Bearer {farmer_token}"},
+    )
+    assert farmer_consent.status_code == 200
+    assert farmer_consent.json() == {
+        "own_consent": True,
+        "other_party_consent": False,
+        "contact_details_available": False,
+    }
+
+    owner_consent = client.put(
+        f"/api/v1/marketplace/bookings/{booking_id}/contact-consent",
+        json={"share_contact": True},
+        headers={"Authorization": f"Bearer {owner_token}"},
+    )
+    assert owner_consent.status_code == 200
+    assert owner_consent.json()["contact_details_available"] is True
+
+    contacts = client.get(
+        f"/api/v1/marketplace/bookings/{booking_id}/contact-details",
+        headers={"Authorization": f"Bearer {farmer_token}"},
+    )
+    assert contacts.status_code == 200
+    assert contacts.json()["farmer"] == {
+        "full_name": "Ravi Kumar", "phone_number": "+919876543210"
+    }
+    assert contacts.json()["owner"] == {
+        "full_name": "Equipment Owner", "phone_number": "+919999999999"
+    }
+
+    owner_revocation = client.put(
+        f"/api/v1/marketplace/bookings/{booking_id}/contact-consent",
+        json={"share_contact": False},
+        headers={"Authorization": f"Bearer {owner_token}"},
+    )
+    assert owner_revocation.status_code == 200
+    hidden_after_revocation = client.get(
+        f"/api/v1/marketplace/bookings/{booking_id}/contact-details",
+        headers={"Authorization": f"Bearer {farmer_token}"},
+    )
+    assert hidden_after_revocation.status_code == 403
+
     completed = client.post(
         f"/api/v1/marketplace/bookings/{booking_id}/complete",
         headers={"Authorization": f"Bearer {owner_token}"},
@@ -187,6 +237,8 @@ def test_listing_and_booking_lifecycle(client):
         actions = set(session.scalars(select(AuditLog.action)).all())
         assert "equipment_booking.accepted" in actions
         assert "equipment_booking.completed" in actions
+        assert "equipment_booking.contact_consent_updated" in actions
+        assert "equipment_booking.contact_details_viewed" in actions
 
 
 def test_repeated_booking_request_with_same_key_is_idempotent(client):
