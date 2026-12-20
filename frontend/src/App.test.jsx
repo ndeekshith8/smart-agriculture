@@ -101,7 +101,7 @@ describe("farmer first-use journey", () => {
     await user.type(screen.getByLabelText("State"), "Andhra Pradesh");
     await user.click(screen.getByRole("button", { name: "Save farm details" }));
 
-    expect(await screen.findByText("Which crop are you growing?")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Which crop are you growing?" })).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText("Crop"), "Paddy");
     await user.selectOptions(screen.getByLabelText("Growing season"), "kharif");
