@@ -456,7 +456,7 @@ export default function App() {
   }
 
   if (user.role === "expert") {
-    return <ExpertWorkspace user={user} request={authenticatedRequest} onLogout={handleLogout} />;
+    return <ExpertWorkspace user={user} request={authenticatedRequest} onVerified={() => setUser((current) => current ? { ...current, is_phone_verified: true } : current)} onLogout={handleLogout} />;
   }
 
   if (showDiseaseReports && user.role === "farmer") {
@@ -472,11 +472,11 @@ export default function App() {
   }
 
   if (user.role === "admin") {
-    return <AdminWorkspace user={user} request={authenticatedRequest} onLogout={handleLogout} />;
+    return <AdminWorkspace user={user} request={authenticatedRequest} onVerified={() => setUser((current) => current ? { ...current, is_phone_verified: true } : current)} onLogout={handleLogout} />;
   }
 
   if (showMarketplace && (user.role === "farmer" || user.role === "owner")) {
-    return <Marketplace user={user} request={authenticatedRequest} initialTransport={initialTransport} onBack={() => setShowMarketplace(false)} onLogout={handleLogout} />;
+    return <Marketplace user={user} request={authenticatedRequest} onVerified={() => setUser((current) => current ? { ...current, is_phone_verified: true } : current)} initialTransport={initialTransport} onBack={() => setShowMarketplace(false)} onLogout={handleLogout} />;
   }
 
   return (
@@ -490,7 +490,7 @@ export default function App() {
         {!showPlotForm && <button className="secondary-button" onClick={() => {setShowPlotForm(true);setShowCropForm(false);setError("");}}>+ {t("farm.addFarm")}</button>}
       </section>
       <VoiceCommandBar onCommand={handleVoiceCommand} />
-      <PhoneVerificationPanel user={user} request={authenticatedRequest} />\n      {notice && <p className="message success">{notice}</p>}
+      <PhoneVerificationPanel user={user} request={authenticatedRequest} onVerified={() => setUser((current) => current ? { ...current, is_phone_verified: true } : current)} />\n      {notice && <p className="message success">{notice}</p>}
       {error && <p className="message error">{error}</p>}
 
       {showPlotForm ? (
