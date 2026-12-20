@@ -593,3 +593,164 @@ def update_preferences(
         db.commit()
         db.refresh(profile)
     return _user_response(current_user)
+
+
+@router.post("/password-reset/request", status_code=status.HTTP_202_ACCEPTED)
+def request_password_reset(
+    payload: PasswordResetRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    sms_sender: SmsSender = Depends(get_sms_sender),
+):
+    # Keep the disabled-provider response independent of the submitted phone number.
+    if isinstance(sms_sender, UnconfiguredSmsSender):
+        raise HTTPException(status_code=503, detail="Password recovery is temporarily unavailable.")
+
+    enforce_auth_attempt_rate_limit(request, f"password-reset-request:{payload.phone_number}", db)
+    user = db.scalar(
+        select(User).where(
+            User.phone_number == payload.phone_number,
+            User.is_phone_verified.is_(True),
+            User.password_hash.is_not(None),
+            User.account_status != "closed",
+        )
+    )
+    generic_response = {
+        "message": "If an account with a verified phone number exists, a reset code will be sent.",
+        "expires_in_seconds": 300,
+        "resend_after_seconds": 60,
+    }
+    if user is None:
+        return generic_response
+
+    locked_user = db.scalar(select(User).where(User.id == user.id).with_for_update())
+    if locked_user is None or not locked_user.is_phone_verified or locked_user.phone_number != payload.phone_number:
+        return generic_response
+
+    now = datetime.now(timezone.utc)
+    recent_count = db.scalar(
+        select(func.count(PhoneVerificationChallenge.id)).where(
+            PhoneVerificationChallenge.user_id == locked_user.id,
+            PhoneVerificationChallenge.purpose == "password_reset",
+            PhoneVerificationChallenge.created_at >= now - timedelta(hours=1),
+        )
+    ) or 0
+    if recent_count >= 3:
+        raise HTTPException(status_code=429, detail="Too many recovery requests. Try again later.")
+
+    latest = db.scalar(
+        select(PhoneVerificationChallenge)
+        .where(
+            PhoneVerificationChallenge.user_id == locked_user.id,
+            PhoneVerificationChallenge.purpose == "password_reset",
+        )
+        .order_by(PhoneVerificationChallenge.created_at.desc())
+        .limit(1)
+        .with_for_update()
+    )
+    if latest is not None:
+        created_at = latest.created_at
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=timezone.utc)
+        if (now - created_at).total_seconds() < 60:
+            raise HTTPException(status_code=429, detail="Please wait before requesting another code.")
+
+    active = db.scalars(
+        select(PhoneVerificationChallenge).where(
+            PhoneVerificationChallenge.user_id == locked_user.id,
+            PhoneVerificationChallenge.purpose == "password_reset",
+            PhoneVerificationChallenge.consumed_at.is_(None),
+        ).with_for_update()
+    ).all()
+    for previous in active:
+        previous.consumed_at = now
+
+    challenge_id = uuid4()
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    db.add(PhoneVerificationChallenge(
+        id=challenge_id,
+        user_id=locked_user.id,
+        purpose="password_reset",
+        phone_number=locked_user.phone_number,
+        otp_digest=_phone_otp_digest(challenge_id, code, "password-reset"),
+        attempts=0,
+        expires_at=now + timedelta(minutes=5),
+    ))
+    try:
+        db.flush()
+        sms_sender.send_verification_code(locked_user.phone_number, code)
+        db.commit()
+    except HTTPException:
+        db.rollback()
+        # Do not turn provider delivery failures into an account-existence oracle.
+        return generic_response
+    except Exception:
+        db.rollback()
+        raise
+    return generic_response
+
+
+@router.post("/password-reset/confirm", status_code=status.HTTP_200_OK)
+def confirm_password_reset(
+    payload: PasswordResetConfirm,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    enforce_auth_attempt_rate_limit(request, f"password-reset-verify:{payload.challenge_id}", db)
+    try:
+        challenge_id = UUID(payload.challenge_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="The recovery code is invalid or expired.")
+
+    challenge = db.scalar(
+        select(PhoneVerificationChallenge)
+        .where(
+            PhoneVerificationChallenge.id == challenge_id,
+            PhoneVerificationChallenge.purpose == "password_reset",
+        )
+        .with_for_update()
+    )
+    if challenge is None:
+        raise HTTPException(status_code=400, detail="The recovery code is invalid or expired.")
+
+    now = datetime.now(timezone.utc)
+    expiry = challenge.expires_at
+    if expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+    user = db.scalar(select(User).where(User.id == challenge.user_id).with_for_update())
+    if (
+        user is None
+        or not user.is_phone_verified
+        or user.phone_number != challenge.phone_number
+        or user.account_status == "closed"
+        or challenge.consumed_at is not None
+        or challenge.attempts >= 5
+        or expiry <= now
+    ):
+        raise HTTPException(status_code=400, detail="The recovery code is invalid or expired.")
+
+    expected = _phone_otp_digest(challenge.id, payload.code, "password-reset")
+    if not hmac.compare_digest(challenge.otp_digest, expected):
+        challenge.attempts += 1
+        if challenge.attempts >= 5:
+            challenge.consumed_at = now
+        db.commit()
+        raise HTTPException(status_code=400, detail="The recovery code is invalid or expired.")
+
+    challenge.consumed_at = now
+    user.password_hash = hash_password(payload.new_password)
+    db.execute(
+        update(AuthSession)
+        .where(AuthSession.user_id == user.id, AuthSession.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    record_audit_event(
+        db,
+        actor=user,
+        action="auth.password_reset",
+        resource_type="user",
+        resource_id=user.id,
+        details={"decision": "password_changed_sessions_revoked"},
+    )
+    db.commit()
+    return {"message": "Password updated. Sign in again with your new password."}
