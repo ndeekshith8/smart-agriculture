@@ -1,0 +1,90 @@
+import secrets
+from hmac import compare_digest
+
+from fastapi import HTTPException, Request, Response, status
+
+from app.auth.schemas import TokenResponse
+from app.core.config import settings
+
+ACCESS_COOKIE = "sa_access"
+REFRESH_COOKIE = "sa_refresh"
+CSRF_COOKIE = "sa_csrf"
+
+
+def cookie_auth_enabled() -> bool:
+    return settings.auth_cookie_mode or settings.app_env.lower() == "production"
+
+
+def _secure_cookie() -> bool:
+    return settings.auth_cookie_secure or settings.app_env.lower() == "production"
+
+
+def set_auth_cookies(response: Response, tokens: TokenResponse) -> None:
+    secure = _secure_cookie()
+    same_site = "lax"
+    response.set_cookie(
+        ACCESS_COOKIE,
+        tokens.access_token,
+        max_age=tokens.expires_in,
+        httponly=True,
+        secure=secure,
+        samesite=same_site,
+        path="/",
+    )
+    response.set_cookie(
+        REFRESH_COOKIE,
+        tokens.refresh_token,
+        max_age=settings.refresh_token_days * 24 * 60 * 60,
+        httponly=True,
+        secure=secure,
+        samesite=same_site,
+        path=f"{settings.api_v1_prefix}/auth",
+    )
+    response.set_cookie(
+        CSRF_COOKIE,
+        secrets.token_urlsafe(32),
+        max_age=settings.refresh_token_days * 24 * 60 * 60,
+        httponly=False,
+        secure=secure,
+        samesite=same_site,
+        path="/",
+    )
+
+
+def clear_auth_cookies(response: Response) -> None:
+    response.delete_cookie(ACCESS_COOKIE, path="/", secure=_secure_cookie(), httponly=True, samesite="lax")
+    response.delete_cookie(
+        REFRESH_COOKIE,
+        path=f"{settings.api_v1_prefix}/auth",
+        secure=_secure_cookie(),
+        httponly=True,
+        samesite="lax",
+    )
+    response.delete_cookie(CSRF_COOKIE, path="/", secure=_secure_cookie(), samesite="lax")
+
+
+def cookie_token_response(response: Response, tokens: TokenResponse) -> TokenResponse:
+    set_auth_cookies(response, tokens)
+    return TokenResponse(
+        token_type="cookie",
+        expires_in=tokens.expires_in,
+        user=tokens.user,
+    )
+
+
+def require_csrf(request: Request) -> None:
+    cookie_token = request.cookies.get(CSRF_COOKIE, "")
+    header_token = request.headers.get("x-csrf-token", "")
+    if not cookie_token or not header_token or not compare_digest(cookie_token, header_token):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your security token is missing or expired. Refresh the page and try again.",
+        )
+
+    origin = request.headers.get("origin")
+    if origin and origin.rstrip("/") != settings.frontend_origin.rstrip("/"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Request origin is not allowed.")
+
+    fetch_site = request.headers.get("sec-fetch-site")
+    if fetch_site == "cross-site":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cross-site requests are not allowed.")
