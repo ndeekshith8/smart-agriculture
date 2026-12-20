@@ -9,7 +9,7 @@ function submittedAt(value, language) {
   });
 }
 
-export default function ExpertWorkspace({ user, request, onLogout }) {
+export default function ExpertWorkspace({ user, request, onVerified, onLogout }) {
   const { language, t } = useLanguage();
   const [cases, setCases] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -89,7 +89,7 @@ export default function ExpertWorkspace({ user, request, onLogout }) {
         <div className="user-menu"><LanguageSwitcher onChange={(next) => request("/auth/preferences", { method: "PATCH", body: { preferred_language: next } })} /><span>{user.full_name} · Verified expert</span><button className="text-button" onClick={onLogout}>{t("common.signOut")}</button></div>
       </header>
 
-      <PhoneVerificationPanel user={user} request={request} />\n\n      <section className="workspace-heading">
+      <PhoneVerificationPanel user={user} request={request} onVerified={onVerified} />\n\n      <section className="workspace-heading">
         <div><p className="eyebrow">{t("auth.expert")}</p><h1>{t("expert.title")}</h1><p>{t("expert.intro")}</p></div>
         <button className="secondary-button" onClick={loadCases} disabled={loading}>{t("common.refresh")}</button>
       </section>
