@@ -103,7 +103,7 @@ def request_phone_verification(
     sms_sender: SmsSender = Depends(get_sms_sender),
 ):
     # Apply shared IP + account-phone limits before opening the row-lock transaction.
-    enforce_auth_attempt_rate_limit(request, current_user.phone_number or str(current_user.id), db)
+    enforce_auth_attempt_rate_limit(request, f"otp-request:{current_user.phone_number or current_user.id}", db)
     # Serialize challenge issuance per account so parallel requests cannot bypass cooldowns.
     locked_user = db.scalar(
         select(User).where(User.id == current_user.id).with_for_update()
@@ -183,7 +183,7 @@ def verify_phone_number(
     db: Session = Depends(get_db),
 ):
     # Rate-limit guesses across workers as well as enforcing the per-challenge attempt cap.
-    enforce_auth_attempt_rate_limit(request, current_user.phone_number or str(current_user.id), db)
+    enforce_auth_attempt_rate_limit(request, f"otp-verify:{current_user.phone_number or current_user.id}", db)
     try:
         challenge_id = UUID(payload.challenge_id)
     except ValueError:
