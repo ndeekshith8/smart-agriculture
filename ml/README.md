@@ -45,7 +45,8 @@ The adapter:
 - sends conflicting crop/diagnosis labels and multi-diagnosis records to a separate review queue;
 - validates image paths and image decoding;
 - deliberately ignores the source `details` field, which can contain treatment or pesticide advice;
-- adds unique-image class support and a warning flag; classes below three photographs are not suitable for a three-way split, while classes with fewer than ten images need cautious metric interpretation;\n- does not create train/validation/test splits or claim that a source image is a verified independent plant.
+- adds unique-image class support and a warning flag; classes below three photographs are not suitable for a three-way split, while classes with fewer than ten images need cautious metric interpretation;
+- does not create train/validation/test splits or claim that a source image is a verified independent plant.
 
 The accepted CSV is an image-level label inventory for manual audit and independent field evaluation. It is not directly a training manifest. Do not mix this field-evaluation source into training if it is being reserved as an independent evaluation set. Review the queue and source attribution before any further use.
 
