@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { LanguageSwitcher, useLanguage } from "./i18n.jsx";
 import TransportMarketplace from "./TransportMarketplace.jsx";
+import PhoneVerificationPanel from "./PhoneVerificationPanel.jsx";
 
 const categories = [
   ["tractor", "Tractor"], ["rotavator", "Rotavator"], ["tiller", "Tiller"],
@@ -268,7 +269,7 @@ export default function Marketplace({ user, request, initialTransport = false, o
         </div>
       </header>
 
-      <section className="workspace-heading marketplace-heading">
+      <PhoneVerificationPanel user={user} request={request} />\n\n      <section className="workspace-heading marketplace-heading">
         <div>
           <p className="eyebrow">{isOwner ? "Owner workspace" : "Farm services"}</p>
           <h1>{t("marketplace.title")}</h1>
