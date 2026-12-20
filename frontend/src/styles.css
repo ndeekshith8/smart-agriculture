@@ -361,3 +361,39 @@ input:focus, select:focus { border-color: #6c9876; box-shadow: 0 0 0 3px rgba(80
   .voice-command-controls { grid-template-columns: 1fr 1fr; }
   .voice-command-controls input { grid-column: 1 / -1; }
 }
+
+
+.booking-contact-sharing {
+  width: 100%;
+  flex-basis: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f8faf7;
+}
+.booking-contact-sharing .muted {
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+.booking-contact-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.booking-contact-details {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.booking-contact-details p {
+  margin: 5px 0;
+  color: var(--ink);
+  font-size: 11px;
+}
+@media (max-width: 600px) {
+  .booking-contact-sharing { width: 100%; }
+  .booking-contact-actions { align-items: stretch; flex-direction: column; }
+  .booking-contact-actions button { width: 100%; }
+}
