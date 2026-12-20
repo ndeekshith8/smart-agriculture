@@ -13,7 +13,7 @@ Security is part of each feature, not a final checklist item.
 ## Personal information
 
 - Do not show farmer phone numbers or precise farm coordinates in public listings.
-- Share booking contact information only after the booking is accepted and both the farmer and owner explicitly consent. Either party can withdraw consent; contact details are then hidden again. Access to released contact details is audit-logged.
+- Share booking contact information only while the booking is accepted and both the farmer and owner explicitly consent. Either party can withdraw consent; subsequent contact-detail requests are blocked. Contact release and consent updates lock the booking row so a concurrent withdrawal cannot race a release. Completed, rejected and cancelled bookings do not expose contact details. Access to released contact details is audit-logged.
 - Keep crop images and consultation records private.
 - Collect only information needed for the feature.
 
