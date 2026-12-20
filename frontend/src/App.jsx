@@ -269,14 +269,14 @@ export default function App() {
           } : {}),
         }
       : isPasswordResetRequest
-        ? { phone_number: form.get("phone_number") }
+        ? { phone_number: String(form.get("phone_number") || "").replaceAll(" ", "").replaceAll("-", "").replaceAll("(", "").replaceAll(")", "") }
         : isPasswordResetConfirm
           ? { phone_number: passwordResetPhone, code: form.get("code"), new_password: form.get("new_password") }
           : { identifier: form.get("identifier"), password: form.get("password") };
     try {
       if (isPasswordResetRequest) {
         const result = await apiRequest("/auth/password-reset/request", { method: "POST", body });
-        setPasswordResetPhone(String(form.get("phone_number") || ""));
+        setPasswordResetPhone(body.phone_number);
         setNotice(result.message || t("auth.passwordResetSent"));
         setAuthMode("password-reset-confirm");
         return;
@@ -460,7 +460,7 @@ export default function App() {
                   <label>{t("auth.preferredLanguage")}<select name="preferred_language" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="te">తెలుగు (Telugu)</option><option value="hi">हिन्दी (Hindi)</option><option value="en">English</option></select></label>
                 </>
               ) : authMode === "password-reset-request" ? (
-                <label>{t("auth.mobile")}<input name="phone_number" type="tel" placeholder="+91 9876543210" autoComplete="tel" pattern="\\+[1-9][0-9]{7,14}" required /></label>
+                <label>{t("auth.mobile")}<input name="phone_number" type="tel" placeholder="+91 9876543210" autoComplete="tel" required /></label>
               ) : authMode === "password-reset-confirm" ? (
                 <>
                   <label>{t("auth.mobile")}<input value={passwordResetPhone} readOnly /></label>
