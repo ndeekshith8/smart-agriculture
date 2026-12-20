@@ -25,7 +25,9 @@ First, review `ml/dataset_sources.csv` and the original dataset licence. A regis
 
 Before choosing or downloading a source, read [the dataset selection and audit plan](../docs/ML_DATASET_SELECTION.md). A Digital Green snapshot has already been checked in a controlled validation run: 989 image files decoded, 872 image-level annotation records were accepted, and 117 were held for manual review. Keep that source reserved for independent field-style evaluation; do not use it in the first training run. The raw archive and audit reports are not committed to Git.
 
-The next training-data audit is the official PlantDoc repository (CC BY 4.0 with attribution), followed by the Groundnut Koppal source after original-to-derived image families have been established. Neither source is approved for training merely because its repository or dataset card lists a licence. Run the source, label, image-integrity, duplicate and split-leakage checks first.
+The official PlantDoc repository metadata audit is complete. Its current tree has 2,578 image files across 28 folders, 12 exact duplicate groups (11 crossing train/test), and 9 groups with conflicting folder labels. The README says images were scraped from the internet, so the repository CC BY 4.0 notice does not by itself clear underlying image rights. PlantDoc is on hold pending image-level cleanup, expert label review and rights review; see [the audit report](../docs/PLANTDOC_AUDIT.md).
+
+The next training-data audit is Groundnut Koppal. Establish original-to-derived image families from its metadata before creating splits. Do not train until source, label, image-integrity, duplicate and split-leakage checks pass.
 
 ### Prepare Digital Green expert annotations
 
