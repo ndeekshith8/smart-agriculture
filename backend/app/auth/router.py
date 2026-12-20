@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import (
     expire_expert_verification_if_needed, expire_owner_verification_if_needed, get_current_user,
 )
-from app.auth.rate_limit import enforce_login_rate_limit
+from app.auth.rate_limit import enforce_auth_attempt_rate_limit
 from app.auth.schemas import (
     LanguagePreferenceUpdate, LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserResponse,
 )
@@ -149,8 +149,9 @@ def register_owner(payload: OwnerRegisterRequest, db: Session = Depends(get_db))
 
 
 @router.post("/owner-application/status", response_model=OwnerApplicationStatusResponse)
-def owner_application_status(payload: LoginRequest, db: Session = Depends(get_db)):
+def owner_application_status(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
     identifier = payload.identifier.strip()
+    enforce_auth_attempt_rate_limit(request, identifier, db)
     user = db.scalar(select(User).where(or_(
         User.email == identifier.lower(),
         User.phone_number == identifier,
@@ -236,8 +237,9 @@ def register_expert(payload: ExpertRegisterRequest, db: Session = Depends(get_db
 
 
 @router.post("/expert-application/status", response_model=ExpertApplicationStatusResponse)
-def expert_application_status(payload: LoginRequest, db: Session = Depends(get_db)):
+def expert_application_status(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
     identifier = payload.identifier.strip()
+    enforce_auth_attempt_rate_limit(request, identifier, db)
     user = db.scalar(select(User).where(or_(
         User.email == identifier.lower(),
         User.phone_number == identifier,
@@ -275,7 +277,7 @@ def expert_application_status(payload: LoginRequest, db: Session = Depends(get_d
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
     identifier = payload.identifier.strip()
-    enforce_login_rate_limit(request, identifier, db)
+    enforce_auth_attempt_rate_limit(request, identifier, db)
     user = db.scalar(select(User).where(or_(
         User.email == identifier.lower(),
         User.phone_number == identifier,
