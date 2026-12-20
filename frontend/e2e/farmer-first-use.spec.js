@@ -39,6 +39,9 @@ const savedCrop = {
 
 test("farmer can register, add farm details and start crop progress", async ({ page }) => {
   const requests = [];
+  await page.addInitScript(() => {
+    sessionStorage.setItem("sa_language", "en");
+  });
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
