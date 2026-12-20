@@ -27,7 +27,7 @@ Before choosing or downloading a source, read [the dataset selection and audit p
 
 The official PlantDoc repository metadata audit is complete. Its current tree has 2,578 image files across 28 folders, 12 exact duplicate groups (11 crossing train/test), and 9 groups with conflicting folder labels. The README says images were scraped from the internet, so the repository CC BY 4.0 notice does not by itself clear underlying image rights. PlantDoc is on hold pending image-level cleanup, expert label review and rights review; see [the audit report](../docs/PLANTDOC_AUDIT.md).
 
-The next training-data audit is Groundnut Koppal. Establish original-to-derived image families from its metadata before creating splits. Do not train until source, label, image-integrity, duplicate and split-leakage checks pass.
+The next training-data audit is Groundnut Koppal. The published source facts and intake gates are recorded in [the Groundnut dataset audit](../docs/GROUNDNUT_DATASET_AUDIT.md). Establish original-to-derived image families from its Metadata.xlsx workbook before creating splits. Do not train until source, label, image-integrity, duplicate and split-leakage checks pass.
 
 ### Prepare Digital Green expert annotations
 
