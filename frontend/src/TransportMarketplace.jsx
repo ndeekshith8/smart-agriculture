@@ -34,10 +34,12 @@ export default function TransportMarketplace({ user, request, onSwitchEquipment,
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [contactDetails, setContactDetails] = useState({});
 
   async function loadTransport() {
     setLoading(true);
     setError("");
+    setContactDetails({});
     try {
       const [vehicleListings, myBookings] = await Promise.all([
         request(isOwner ? "/transport/listings/mine" : "/transport/listings"),
@@ -186,6 +188,69 @@ export default function TransportMarketplace({ user, request, onSwitchEquipment,
     }
   }
 
+  async function updateContactConsent(booking, shareContact) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await request("/transport/bookings/" + booking.id + "/contact-consent", {
+        method: "PUT",
+        body: { share_contact: shareContact },
+      });
+      setContactDetails({});
+      setNotice(shareContact
+        ? "You agreed to share your phone number for this accepted transport booking."
+        : "Your contact-sharing consent has been withdrawn.");
+      await loadTransport();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function showContactDetails(bookingId) {
+    setBusy(true);
+    setError("");
+    try {
+      const details = await request("/transport/bookings/" + bookingId + "/contact-details");
+      setContactDetails((current) => ({ ...current, [bookingId]: details }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function renderContactSharing(booking) {
+    const ownConsent = isOwner ? booking.owner_contact_consent : booking.farmer_contact_consent;
+    const otherConsent = isOwner ? booking.farmer_contact_consent : booking.owner_contact_consent;
+    const details = contactDetails[booking.id];
+    return (
+      <div className="booking-contact-sharing">
+        <p className="muted">
+          Contact sharing: you {ownConsent ? "agreed" : "have not agreed"} · other party {otherConsent ? "agreed" : "has not agreed"}.
+        </p>
+        <div className="booking-contact-actions">
+          <button className="text-button" disabled={busy} onClick={() => updateContactConsent(booking, !ownConsent)}>
+            {ownConsent ? "Withdraw contact consent" : "Agree to share my phone"}
+          </button>
+          {ownConsent && otherConsent && (
+            <button className="secondary-button" disabled={busy} onClick={() => showContactDetails(booking.id)}>
+              View contact details
+            </button>
+          )}
+        </div>
+        {details && (
+          <div className="booking-contact-details">
+            <p><strong>Farmer:</strong> {details.farmer.full_name} · {details.farmer.phone_number}</p>
+            <p><strong>Vehicle owner:</strong> {details.owner.full_name} · {details.owner.phone_number}</p>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   async function toggleVehicle(listing) {
     setBusy(true);
     setError("");
@@ -264,7 +329,7 @@ export default function TransportMarketplace({ user, request, onSwitchEquipment,
               <div><strong>{booking.listing_title || "Transport booking"}</strong><p>{booking.pickup_village}, {booking.pickup_district} → {booking.destination_village}, {booking.destination_district}</p><small>{booking.pickup_date} · {booking.load_weight_kg.toLocaleString("en-IN")} kg · Estimate {money(booking.estimated_charge)}</small></div>
               <div className="booking-actions"><span className={`status-pill ${booking.status}`}>{booking.status}</span>
                 {booking.status === "requested" && <><button className="primary-button" disabled={busy} onClick={() => decide(booking.id, "accept")}>Accept</button><button className="text-button" disabled={busy} onClick={() => decide(booking.id, "reject")}>Decline</button></>}
-                {booking.status === "accepted" && <button className="secondary-button" disabled={busy} onClick={() => complete(booking.id)}>Mark completed</button>}
+                {booking.status === "accepted" && <>{renderContactSharing(booking)}<button className="secondary-button" disabled={busy} onClick={() => complete(booking.id)}>Mark completed</button></>}
               </div>
             </article>)}</div> : <div className="empty-state"><h3>No transport requests</h3><p>Requests from farmers will appear here.</p></div>}
           </section>
@@ -314,13 +379,13 @@ export default function TransportMarketplace({ user, request, onSwitchEquipment,
             <div className="section-title-row"><div><p className="eyebrow">Your activity</p><h2>Transport requests</h2></div><span className="count-pill">{bookings.length}</span></div>
             {bookings.length ? <div className="booking-list">{bookings.map((booking) => <article className="booking-card" key={booking.id}>
               <div><strong>{booking.listing_title || "Transport booking"}</strong><p>{booking.pickup_village}, {booking.pickup_district} → {booking.destination_village}, {booking.destination_district}</p><small>{booking.pickup_date} · {booking.load_weight_kg.toLocaleString("en-IN")} kg · Estimate {money(booking.estimated_charge)}</small></div>
-              <div className="booking-actions"><span className={`status-pill ${booking.status}`}>{booking.status}</span>{booking.status === "requested" && <button className="text-button" disabled={busy} onClick={() => cancel(booking.id)}>Cancel request</button>}</div>
+              <div className="booking-actions"><span className={`status-pill ${booking.status}`}>{booking.status}</span>{booking.status === "accepted" && renderContactSharing(booking)}{booking.status === "requested" && <button className="text-button" disabled={busy} onClick={() => cancel(booking.id)}>Cancel request</button>}</div>
             </article>)}</div> : <div className="empty-state"><h3>No transport requests yet</h3><p>Your transport requests will appear here.</p></div>}
           </section>
         </>
       )}
 
-      <p className="marketplace-privacy-note">Contact details are not shown in public vehicle listings. Transport estimates do not yet include route distance, tolls or loading charges.</p>
+      <p className="marketplace-privacy-note">Phone numbers stay private until a booking is accepted and both parties agree to share them. Either party can withdraw consent. Transport estimates do not yet include route distance, tolls or loading charges.</p>
       <footer className="workspace-footer">Smart Agriculture · A transport request is confirmed only after the owner accepts.</footer>
     </main>
   );
