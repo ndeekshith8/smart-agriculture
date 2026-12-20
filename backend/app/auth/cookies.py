@@ -22,6 +22,7 @@ def _secure_cookie() -> bool:
 def set_auth_cookies(response: Response, tokens: TokenResponse) -> None:
     secure = _secure_cookie()
     same_site = "lax"
+    domain = settings.auth_cookie_domain
     response.set_cookie(
         ACCESS_COOKIE,
         tokens.access_token,
@@ -29,6 +30,7 @@ def set_auth_cookies(response: Response, tokens: TokenResponse) -> None:
         httponly=True,
         secure=secure,
         samesite=same_site,
+        domain=domain,
         path="/",
     )
     response.set_cookie(
@@ -38,6 +40,7 @@ def set_auth_cookies(response: Response, tokens: TokenResponse) -> None:
         httponly=True,
         secure=secure,
         samesite=same_site,
+        domain=domain,
         path=f"{settings.api_v1_prefix}/auth",
     )
     response.set_cookie(
@@ -47,20 +50,22 @@ def set_auth_cookies(response: Response, tokens: TokenResponse) -> None:
         httponly=False,
         secure=secure,
         samesite=same_site,
+        domain=domain,
         path="/",
     )
 
 
 def clear_auth_cookies(response: Response) -> None:
-    response.delete_cookie(ACCESS_COOKIE, path="/", secure=_secure_cookie(), httponly=True, samesite="lax")
+    response.delete_cookie(ACCESS_COOKIE, path="/", domain=settings.auth_cookie_domain, secure=_secure_cookie(), httponly=True, samesite="lax")
     response.delete_cookie(
         REFRESH_COOKIE,
         path=f"{settings.api_v1_prefix}/auth",
+        domain=settings.auth_cookie_domain,
         secure=_secure_cookie(),
         httponly=True,
         samesite="lax",
     )
-    response.delete_cookie(CSRF_COOKIE, path="/", secure=_secure_cookie(), samesite="lax")
+    response.delete_cookie(CSRF_COOKIE, path="/", domain=settings.auth_cookie_domain, secure=_secure_cookie(), samesite="lax")
 
 
 def cookie_token_response(response: Response, tokens: TokenResponse) -> TokenResponse:
