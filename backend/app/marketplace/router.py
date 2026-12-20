@@ -56,6 +56,8 @@ def _booking_response(booking: EquipmentBooking) -> BookingResponse:
         notes=booking.notes,
         status=booking.status,
         decision_note=booking.decision_note,
+        farmer_contact_consent=booking.farmer_contact_consent_at is not None,
+        owner_contact_consent=booking.owner_contact_consent_at is not None,
         created_at=booking.created_at,
         listing_title=booking.listing.title if booking.listing else None,
     )
