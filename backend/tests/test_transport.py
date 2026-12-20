@@ -207,6 +207,11 @@ def test_owner_can_accept_and_complete_transport_booking(client):
     )
     assert farmer_consent.status_code == 200
     assert farmer_consent.json()["contact_details_available"] is False
+    one_sided_access = client.get(
+        f"/api/v1/transport/bookings/{booking_id}/contact-details",
+        headers={"Authorization": f"Bearer {farmer_token}"},
+    )
+    assert one_sided_access.status_code == 403
 
     owner_consent = client.put(
         f"/api/v1/transport/bookings/{booking_id}/contact-consent",
