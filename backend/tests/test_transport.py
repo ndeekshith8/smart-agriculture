@@ -53,12 +53,12 @@ def register_farmer(client, name, phone, email):
     return response.json()["access_token"]
 
 
-def register_owner(client):
+def register_owner(client, name="Transport Owner", phone="+919999999999", email="transport-owner@example.com"):
     with Session(app.state.test_engine) as session:
         owner = User(
-            full_name="Transport Owner",
-            phone_number="+919999999999",
-            email="transport-owner@example.com",
+            full_name=name,
+            phone_number=phone,
+            email=email,
             password_hash=hash_password("A-strong-password-123"),
             role="owner",
             account_status="active",
@@ -74,7 +74,7 @@ def register_owner(client):
         ))
         session.commit()
     response = client.post("/api/v1/auth/login", json={
-        "identifier": "transport-owner@example.com",
+        "identifier": email,
         "password": "A-strong-password-123",
     })
     assert response.status_code == 200
@@ -200,6 +200,16 @@ def test_owner_can_accept_and_complete_transport_booking(client):
     )
     assert hidden_before_consent.status_code == 403
 
+    other_owner_token = register_owner(
+        client, name="Other Transport Owner", phone="+919999999998",
+        email="other-transport-owner@example.com",
+    )
+    other_owner_access = client.get(
+        f"/api/v1/transport/bookings/{booking_id}/contact-details",
+        headers={"Authorization": f"Bearer {other_owner_token}"},
+    )
+    assert other_owner_access.status_code == 404
+
     farmer_consent = client.put(
         f"/api/v1/transport/bookings/{booking_id}/contact-consent",
         json={"share_contact": True},
@@ -235,6 +245,12 @@ def test_owner_can_accept_and_complete_transport_booking(client):
     )
     assert completed.status_code == 200
     assert completed.json()["status"] == "completed"
+
+    closed_booking_access = client.get(
+        f"/api/v1/transport/bookings/{booking_id}/contact-details",
+        headers={"Authorization": f"Bearer {farmer_token}"},
+    )
+    assert closed_booking_access.status_code == 409
 
     with Session(app.state.test_engine) as session:
         actions = set(session.scalars(select(AuditLog.action)).all())
