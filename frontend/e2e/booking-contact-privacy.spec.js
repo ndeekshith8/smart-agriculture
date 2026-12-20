@@ -148,8 +148,10 @@ async function openTransport(page, role = "farmer") {
 test("equipment booking: farmer request, owner acceptance, mutual consent, withdrawal and completion", async ({ page }) => {
   const state = createBookingBackend(page, "equipment");
   await page.addInitScript(() => {
-    sessionStorage.setItem("sa_access_token", "farmer-access");
-    sessionStorage.setItem("sa_refresh_token", "e2e-refresh");
+    if (!sessionStorage.getItem("sa_access_token")) {
+      sessionStorage.setItem("sa_access_token", "farmer-access");
+      sessionStorage.setItem("sa_refresh_token", "e2e-refresh");
+    }
     sessionStorage.setItem("sa_language", "en");
   });
   await page.goto("/");
