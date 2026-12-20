@@ -135,6 +135,20 @@ def test_cookie_session_uses_httponly_tokens_and_requires_csrf(client, monkeypat
         "X-CSRF-Token": csrf_token,
         "Origin": settings.frontend_origin,
     }
+    wrong_origin = client.patch(
+        "/api/v1/auth/preferences",
+        json={"preferred_language": "hi"},
+        headers={"X-CSRF-Token": csrf_token, "Origin": "https://attacker.example"},
+    )
+    assert wrong_origin.status_code == 403
+
+    cross_site = client.patch(
+        "/api/v1/auth/preferences",
+        json={"preferred_language": "hi"},
+        headers={**headers, "Sec-Fetch-Site": "cross-site"},
+    )
+    assert cross_site.status_code == 403
+
     updated = client.patch(
         "/api/v1/auth/preferences",
         json={"preferred_language": "hi"},
