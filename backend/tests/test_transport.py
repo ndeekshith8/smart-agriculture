@@ -188,6 +188,36 @@ def test_owner_can_accept_and_complete_transport_booking(client):
     assert accepted.status_code == 200
     assert accepted.json()["status"] == "accepted"
 
+    hidden_before_consent = client.get(
+        f"/api/v1/transport/bookings/{booking_id}/contact-details",
+        headers={"Authorization": f"Bearer {farmer_token}"},
+    )
+    assert hidden_before_consent.status_code == 403
+
+    farmer_consent = client.put(
+        f"/api/v1/transport/bookings/{booking_id}/contact-consent",
+        json={"share_contact": True},
+        headers={"Authorization": f"Bearer {farmer_token}"},
+    )
+    assert farmer_consent.status_code == 200
+    assert farmer_consent.json()["contact_details_available"] is False
+
+    owner_consent = client.put(
+        f"/api/v1/transport/bookings/{booking_id}/contact-consent",
+        json={"share_contact": True},
+        headers={"Authorization": f"Bearer {owner_token}"},
+    )
+    assert owner_consent.status_code == 200
+    assert owner_consent.json()["contact_details_available"] is True
+
+    contacts = client.get(
+        f"/api/v1/transport/bookings/{booking_id}/contact-details",
+        headers={"Authorization": f"Bearer {owner_token}"},
+    )
+    assert contacts.status_code == 200
+    assert contacts.json()["farmer"]["phone_number"] == "+919876543210"
+    assert contacts.json()["owner"]["phone_number"] == "+919999999999"
+
     completed = client.post(
         f"/api/v1/transport/bookings/{booking_id}/complete",
         headers={"Authorization": f"Bearer {owner_token}"},
@@ -199,6 +229,8 @@ def test_owner_can_accept_and_complete_transport_booking(client):
         actions = set(session.scalars(select(AuditLog.action)).all())
         assert "transport_booking.accepted" in actions
         assert "transport_booking.completed" in actions
+        assert "transport_booking.contact_consent_updated" in actions
+        assert "transport_booking.contact_details_viewed" in actions
 
 
 def test_transport_rejects_load_above_vehicle_capacity(client):
