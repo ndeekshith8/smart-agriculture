@@ -108,3 +108,51 @@ def test_language_preference_rejects_unsupported_language(client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 422
+
+
+def test_cookie_session_uses_httponly_tokens_and_requires_csrf(client, monkeypatch):
+    monkeypatch.setattr(settings, "auth_cookie_mode", True)
+    monkeypatch.setattr(settings, "auth_cookie_secure", False)
+
+    registered = client.post("/api/v1/auth/register", json=payload())
+    assert registered.status_code == 201
+    data = registered.json()
+    assert data["token_type"] == "cookie"
+    assert data["access_token"] is None
+    assert data["refresh_token"] is None
+    assert "HttpOnly" in registered.headers.get("set-cookie", "")
+    assert client.get("/api/v1/auth/me").status_code == 200
+
+    csrf_token = client.cookies.get("sa_csrf")
+    assert csrf_token
+    denied = client.patch(
+        "/api/v1/auth/preferences",
+        json={"preferred_language": "hi"},
+    )
+    assert denied.status_code == 403
+
+    headers = {
+        "X-CSRF-Token": csrf_token,
+        "Origin": settings.frontend_origin,
+    }
+    updated = client.patch(
+        "/api/v1/auth/preferences",
+        json={"preferred_language": "hi"},
+        headers=headers,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["preferred_language"] == "hi"
+
+    refreshed = client.post("/api/v1/auth/refresh", headers=headers)
+    assert refreshed.status_code == 200
+    assert refreshed.json()["token_type"] == "cookie"
+    assert refreshed.json()["access_token"] is None
+    assert client.get("/api/v1/auth/me").status_code == 200
+
+    new_csrf = client.cookies.get("sa_csrf")
+    logged_out = client.post(
+        "/api/v1/auth/logout",
+        headers={"X-CSRF-Token": new_csrf, "Origin": settings.frontend_origin},
+    )
+    assert logged_out.status_code == 204
+    assert client.get("/api/v1/auth/me").status_code == 401
