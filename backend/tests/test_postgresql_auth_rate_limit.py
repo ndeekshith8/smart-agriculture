@@ -4,7 +4,7 @@ import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from app.auth.rate_limit import enforce_login_rate_limit
+from app.auth.rate_limit import enforce_auth_attempt_rate_limit
 from app.core.config import settings
 from app.db import SessionLocal
 
@@ -36,11 +36,11 @@ def test_login_pair_limit_returns_retry_after(monkeypatch):
 
     for _ in range(5):
         with SessionLocal() as session:
-            enforce_login_rate_limit(request, identifier, session)
+            enforce_auth_attempt_rate_limit(request, identifier, session)
 
     with SessionLocal() as session:
         with pytest.raises(HTTPException) as error:
-            enforce_login_rate_limit(request, identifier, session)
+            enforce_auth_attempt_rate_limit(request, identifier, session)
 
     assert error.value.status_code == 429
     assert int(error.value.headers["Retry-After"]) > 0
