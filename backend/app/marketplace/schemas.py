@@ -88,6 +88,27 @@ class BookingDecision(BaseModel):
     note: str | None = Field(default=None, max_length=500)
 
 
+
+class ContactConsentUpdate(BaseModel):
+    share_contact: bool
+
+
+class ContactConsentResponse(BaseModel):
+    own_consent: bool
+    other_party_consent: bool
+    contact_details_available: bool
+
+
+class ContactParty(BaseModel):
+    full_name: str
+    phone_number: str
+
+
+class BookingContactDetailsResponse(BaseModel):
+    farmer: ContactParty
+    owner: ContactParty
+
+
 class BookingResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
