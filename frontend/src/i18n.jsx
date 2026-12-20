@@ -144,6 +144,18 @@ const translations = {
       title: "Equipment marketplace", intro: "Find equipment and services listed by owners in your area.",
       transport: "Transport services", back: "Back to marketplace", search: "Search", category: "Equipment type",
       location: "Location", price: "Price", availability: "Availability", request: "Request booking"
+      contactYouAgreed: "You agreed to share your phone number.",
+      contactYouNotAgreed: "You have not agreed to share your phone number.",
+      contactOtherAgreed: "The other party agreed to share their phone number.",
+      contactOtherNotAgreed: "The other party has not agreed yet.",
+      contactAgree: "Agree to share my phone",
+      contactWithdraw: "Withdraw contact consent",
+      contactView: "View contact details",
+      contactFarmer: "Farmer",
+      contactOwner: "Owner",
+      contactPrivacy: "Phone numbers stay private until a booking is accepted and both parties agree. Either party can withdraw consent.",
+      contactGrantedNotice: "You agreed to share your phone number for this accepted booking.",
+      contactRevokedNotice: "Your contact-sharing consent has been withdrawn."
     },
     voice: { title: "Voice help", intro: "Say or type what you want to open.", placeholder: "Try: weather in Bapatla or market price for paddy", listen: "Speak", stop: "Stop", run: "Open", unsupported: "Voice input is not available in this browser. You can type a command instead.", error: "Could not hear that clearly. Please try again or type your command.", opening: "Opening the requested section. Review the details before submitting anything.", unknown: "I could not match that command. Try weather, market price, profit, crop health, equipment or transport.", privacy: "Your browser may process voice input using its speech service. The app does not save audio. Voice commands only open a section; they never submit a booking." },
     admin: {
@@ -298,6 +310,18 @@ const translations = {
       title: "వ్యవసాయ పరికరాల మార్కెట్", intro: "మీ ప్రాంతంలోని యజమానులు జాబితా చేసిన పరికరాలు మరియు సేవలను వెతకండి.",
       transport: "రవాణా సేవలు", back: "మార్కెట్‌కు తిరిగి", search: "వెతకండి", category: "పరికరాల రకం",
       location: "ప్రాంతం", price: "ధర", availability: "అందుబాటు", request: "బుకింగ్ కోరండి"
+      contactYouAgreed: "మీ ఫోన్ నంబర్ పంచుకోవడానికి అంగీకరించారు.",
+      contactYouNotAgreed: "మీ ఫోన్ నంబర్ పంచుకోవడానికి ఇంకా అంగీకరించలేదు.",
+      contactOtherAgreed: "మరో వ్యక్తి తన ఫోన్ నంబర్ పంచుకోవడానికి అంగీకరించారు.",
+      contactOtherNotAgreed: "మరో వ్యక్తి ఇంకా అంగీకరించలేదు.",
+      contactAgree: "నా ఫోన్ నంబర్ పంచుకోవడానికి అంగీకరిస్తున్నాను",
+      contactWithdraw: "ఫోన్ పంచుకునే అంగీకారాన్ని ఉపసంహరించండి",
+      contactView: "సంప్రదింపు వివరాలు చూడండి",
+      contactFarmer: "రైతు",
+      contactOwner: "యజమాని",
+      contactPrivacy: "బుకింగ్ ఆమోదం పొంది ఇద్దరూ అంగీకరించే వరకు ఫోన్ నంబర్లు గోప్యంగా ఉంటాయి. ఎవరైనా తమ అంగీకారాన్ని ఉపసంహరించుకోవచ్చు.",
+      contactGrantedNotice: "ఈ ఆమోదించిన బుకింగ్ కోసం మీ ఫోన్ నంబర్ పంచుకోవడానికి అంగీకరించారు.",
+      contactRevokedNotice: "మీ సంప్రదింపు వివరాల పంచుకునే అంగీకారం ఉపసంహరించబడింది."
     },
     voice: { title: "వాయిస్ సహాయం", intro: "మీకు కావలసిన విభాగం పేరు చెప్పండి లేదా టైప్ చేయండి.", placeholder: "ఉదాహరణ: బాపట్లలో వాతావరణం లేదా వరి మార్కెట్ ధర", listen: "మాట్లాడండి", stop: "ఆపండి", run: "తెరవండి", unsupported: "ఈ బ్రౌజర్‌లో వాయిస్ ఇన్‌పుట్ లేదు. బదులుగా టైప్ చేయండి.", error: "మీ మాట స్పష్టంగా వినిపించలేదు. మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.", opening: "మీరు కోరిన విభాగాన్ని తెరుస్తున్నాం. ఏదైనా సమర్పించే ముందు వివరాలను తనిఖీ చేయండి.", unknown: "ఆ ఆదేశం అర్థం కాలేదు. వాతావరణం, మార్కెట్ ధర, లాభం, పంట ఆరోగ్యం, పరికరాలు లేదా రవాణా అని ప్రయత్నించండి.", privacy: "వాయిస్‌ను మీ బ్రౌజర్ స్పీచ్ సేవ ప్రాసెస్ చేయవచ్చు. ఈ యాప్ ఆడియోను నిల్వ చేయదు. వాయిస్ ఆదేశం విభాగాన్ని మాత్రమే తెరుస్తుంది; బుకింగ్‌ను సమర్పించదు." },
     admin: {
@@ -452,6 +476,18 @@ const translations = {
       title: "कृषि उपकरण बाज़ार", intro: "अपने क्षेत्र में मालिकों द्वारा सूचीबद्ध उपकरण और सेवाएँ खोजें।",
       transport: "परिवहन सेवाएँ", back: "बाज़ार पर वापस", search: "खोजें", category: "उपकरण का प्रकार",
       location: "स्थान", price: "कीमत", availability: "उपलब्धता", request: "बुकिंग का अनुरोध करें"
+      contactYouAgreed: "Aceptó compartir su número de teléfono.",
+      contactYouNotAgreed: "Aún no aceptó compartir su número de teléfono.",
+      contactOtherAgreed: "La otra persona aceptó compartir su número.",
+      contactOtherNotAgreed: "La otra persona aún no ha aceptado.",
+      contactAgree: "Aceptar compartir mi teléfono",
+      contactWithdraw: "Retirar consentimiento",
+      contactView: "Ver datos de contacto",
+      contactFarmer: "Agricultor",
+      contactOwner: "Propietario",
+      contactPrivacy: "Los teléfonos permanecen privados hasta que se acepta la reserva y ambas partes dan su consentimiento. Cualquiera puede retirarlo.",
+      contactGrantedNotice: "Aceptó compartir su teléfono para esta reserva aceptada.",
+      contactRevokedNotice: "Se retiró su consentimiento para compartir el contacto."
     },
     voice: { title: "आवाज़ से मदद", intro: "जिस सुविधा को खोलना है, उसका नाम बोलें या लिखें।", placeholder: "उदाहरण: बापटला का मौसम या धान का बाज़ार भाव", listen: "बोलें", stop: "रोकें", run: "खोलें", unsupported: "इस ब्राउज़र में वॉइस इनपुट उपलब्ध नहीं है। आप कमांड लिख सकते हैं।", error: "आपकी बात साफ़ सुनाई नहीं दी। फिर से बोलें या कमांड लिखें।", opening: "आपकी चुनी हुई सुविधा खोली जा रही है। कुछ भी भेजने से पहले जानकारी जाँचें।", unknown: "यह कमांड समझ नहीं आया। मौसम, बाज़ार भाव, लाभ, फसल स्वास्थ्य, उपकरण या परिवहन कहें।", privacy: "आपका ब्राउज़र अपनी स्पीच सेवा से आवाज़ को प्रोसेस कर सकता है। ऐप ऑडियो सेव नहीं करता। वॉइस कमांड केवल पेज खोलता है, बुकिंग सबमिट नहीं करता।" },
     admin: {
