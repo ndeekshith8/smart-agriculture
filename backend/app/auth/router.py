@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import (
     expire_expert_verification_if_needed, expire_owner_verification_if_needed, get_current_user,
 )
+from app.auth.rate_limit import enforce_login_rate_limit
 from app.auth.schemas import (
     LanguagePreferenceUpdate, LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserResponse,
 )
@@ -272,8 +273,9 @@ def expert_application_status(payload: LoginRequest, db: Session = Depends(get_d
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
     identifier = payload.identifier.strip()
+    enforce_login_rate_limit(request, identifier, db)
     user = db.scalar(select(User).where(or_(
         User.email == identifier.lower(),
         User.phone_number == identifier,
