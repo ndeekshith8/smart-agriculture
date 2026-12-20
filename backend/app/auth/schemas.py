@@ -90,6 +90,6 @@ class PasswordResetRequest(BaseModel):
 
 
 class PasswordResetConfirm(BaseModel):
-    challenge_id: str = Field(min_length=36, max_length=36)
+    phone_number: str = Field(pattern=r"^\+[1-9]\d{7,14}$")
     code: str = Field(pattern=r"^\d{6}$")
     new_password: str = Field(min_length=10, max_length=128)
