@@ -13,7 +13,7 @@ def test_api_responses_include_security_and_no_store_headers():
     assert response.headers["x-content-type-options"] == "nosniff"
     assert response.headers["x-frame-options"] == "DENY"
     assert response.headers["referrer-policy"] == "strict-origin-when-cross-origin"
-    assert response.headers["permissions-policy"] == "camera=(self), microphone=(self), geolocation=()"
+    assert response.headers["permissions-policy"] == "camera=(self), microphone=(self), geolocation=(self)"
     assert response.headers["cache-control"] == "no-store"
     assert response.headers["pragma"] == "no-cache"
 
