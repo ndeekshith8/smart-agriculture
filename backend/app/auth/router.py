@@ -152,6 +152,12 @@ def register_owner(payload: OwnerRegisterRequest, db: Session = Depends(get_db))
     )
     db.add(user)
     try:
+        db.flush()
+        record_audit_event(
+            db, actor=user, action="account.owner_application_submitted",
+            resource_type="user", resource_id=user.id,
+            details={"verification_status": "pending"},
+        )
         db.commit()
         db.refresh(user)
     except IntegrityError:
@@ -241,6 +247,12 @@ def register_expert(payload: ExpertRegisterRequest, db: Session = Depends(get_db
     )
     db.add(user)
     try:
+        db.flush()
+        record_audit_event(
+            db, actor=user, action="account.expert_application_submitted",
+            resource_type="user", resource_id=user.id,
+            details={"verification_status": "pending"},
+        )
         db.commit()
         db.refresh(user)
     except IntegrityError:
