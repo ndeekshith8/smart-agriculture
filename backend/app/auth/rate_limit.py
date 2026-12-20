@@ -1,10 +1,11 @@
 import hashlib
 import hmac
-import math
 import time
+from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, Request, status
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -26,6 +27,9 @@ def enforce_login_rate_limit(request: Request, identifier: str, db: Session) -> 
         return
 
     now = int(time.time())
+    db.execute(delete(AuthRateLimit).where(
+        AuthRateLimit.updated_at < datetime.now(timezone.utc) - timedelta(days=1)
+    ))
     ip = request.client.host if request.client else "unknown"
     normalized_identifier = identifier.strip().lower()
     limits = (
