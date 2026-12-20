@@ -40,6 +40,7 @@ function createBookingBackend(page, kind) {
           price_unit: "trip", load_capacity_kg: 2500,
           service_village: "Bapatla", service_mandal: "Bapatla",
           service_district: "Bapatla", service_state: "Andhra Pradesh",
+          registration_status: "submitted", insurance_status: "submitted",
           status: "active",
         },
   };
