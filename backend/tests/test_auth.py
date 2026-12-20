@@ -132,6 +132,7 @@ def test_cookie_session_uses_httponly_tokens_and_requires_csrf(client, monkeypat
     assert denied.status_code == 403
 
     forged_token = csrf_token + "tampered"
+    client.cookies.delete("sa_csrf")
     client.cookies.set("sa_csrf", forged_token)
     forged = client.patch(
         "/api/v1/auth/preferences",
@@ -139,6 +140,7 @@ def test_cookie_session_uses_httponly_tokens_and_requires_csrf(client, monkeypat
         headers={"X-CSRF-Token": forged_token, "Origin": settings.frontend_origin},
     )
     assert forged.status_code == 403
+    client.cookies.delete("sa_csrf")
     client.cookies.set("sa_csrf", csrf_token)
 
     headers = {
