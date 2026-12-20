@@ -208,6 +208,11 @@ def test_listing_and_booking_lifecycle(client):
         "other_party_consent": False,
         "contact_details_available": False,
     }
+    one_sided_access = client.get(
+        f"/api/v1/marketplace/bookings/{booking_id}/contact-details",
+        headers={"Authorization": f"Bearer {farmer_token}"},
+    )
+    assert one_sided_access.status_code == 403
 
     owner_consent = client.put(
         f"/api/v1/marketplace/bookings/{booking_id}/contact-consent",
