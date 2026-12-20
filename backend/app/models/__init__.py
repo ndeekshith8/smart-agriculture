@@ -1,4 +1,5 @@
 from app.models.auth_session import AuthSession
+from app.models.audit_log import AuditLog
 from app.models.auth_rate_limit import AuthRateLimit
 from app.models.disease_report import DiseaseReport
 from app.models.farm import CropCycle, Plot
@@ -10,6 +11,7 @@ from app.models.user import AgriculturalExpertProfile, FarmerProfile, OwnerProfi
 __all__ = [
     "AgriculturalExpertProfile",
     "AuthSession",
+    "AuditLog",
     "AuthRateLimit",
     "CropCycle",
     "DiseaseReport",
