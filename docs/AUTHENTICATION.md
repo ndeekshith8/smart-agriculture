@@ -34,6 +34,16 @@ PostgreSQL-backed shared rate limiting is implemented for login and OTP request/
 - This is the verification foundation, not yet a verified-at-registration gate. Registration remains available with an unverified phone until the registration UX and provider have been connected. Booking/contact restrictions must be enforced separately before production.
 
 
+## Password recovery
+
+- Password reset is available only for accounts whose current phone number has already been verified.
+- The public request endpoint returns the same accepted response for unknown and eligible phone numbers. It does not return a challenge ID or confirm account existence.
+- Reset challenges use a distinct purpose and HMAC digest context from ordinary phone verification. A phone-verification code cannot be reused as a password-reset code.
+- Reset codes expire after five minutes, allow at most five guesses, and have a 60-second resend cooldown and three requests per account per hour.
+- A successful reset changes the password hash, consumes the challenge and revokes all existing sessions. The user must sign in again.
+- The flow depends on the configured SMS provider. With SMS disabled, the endpoint returns HTTP 503 for all numbers; it does not claim that a reset code was sent.
+- Automated tests use a mock sender only. Real recovery delivery remains disabled until MSG91 credentials and an approved template are configured.
+
 ## MSG91 SMS adapter
 
 - Set `SMS_PROVIDER=msg91`, `MSG91_AUTHKEY` and `MSG91_OTP_TEMPLATE_ID` only in the deployment secret store. The checked-in `.env.example` intentionally leaves the provider disabled and credentials blank.
