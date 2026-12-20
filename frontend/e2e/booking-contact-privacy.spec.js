@@ -138,9 +138,11 @@ async function openMarketplace(page) {
   await expect(page.getByRole("heading", { name: "Equipment listings" })).toBeVisible();
 }
 
-async function openTransport(page) {
+async function openTransport(page, role = "farmer") {
   await page.getByRole("button", { name: "Transport services" }).click();
-  await expect(page.getByRole("heading", { name: "Vehicles" })).toBeVisible();
+  await expect(page.getByRole("heading", {
+    name: role === "owner" ? "Transport listings" : "Vehicles",
+  })).toBeVisible();
 }
 
 test("equipment booking: farmer request, owner acceptance, mutual consent, withdrawal and completion", async ({ page }) => {
@@ -166,7 +168,7 @@ test("equipment booking: farmer request, owner acceptance, mutual consent, withd
   await page.getByRole("button", { name: "Accept", exact: true }).click();
   await expect(page.getByText("accepted", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Agree to share my phone" }).click();
-  await expect(page.getByText("The other party has not agreed yet.")).toBeVisible();
+  await expect(page.getByText(/The other party has not agreed yet/)).toBeVisible();
 
   await signInAs(page, "farmer");
   await openMarketplace(page);
@@ -179,7 +181,7 @@ test("equipment booking: farmer request, owner acceptance, mutual consent, withd
 
   await signInAs(page, "owner");
   await page.getByRole("button", { name: "Withdraw contact consent" }).click();
-  await expect(page.getByText("You have not agreed to share your phone number.")).toBeVisible();
+  await expect(page.getByText(/You have not agreed to share your phone number/)).toBeVisible();
   await expect(page.getByRole("button", { name: "View contact details" })).toHaveCount(0);
   await page.getByRole("button", { name: "Mark completed" }).click();
   await expect(page.getByText("completed", { exact: true })).toBeVisible();
@@ -219,7 +221,7 @@ test("transport booking: farmer request, owner acceptance and contact release af
   await expect(page.getByText("requested", { exact: true })).toBeVisible();
 
   await signInAs(page, "owner");
-  await openTransport(page);
+  await openTransport(page, "owner");
   await expect(page.getByRole("heading", { name: "Transport bookings" })).toBeVisible();
   await page.getByRole("button", { name: "Accept", exact: true }).click();
   await expect(page.getByText("accepted", { exact: true })).toBeVisible();
