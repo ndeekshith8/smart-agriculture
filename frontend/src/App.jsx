@@ -81,6 +81,11 @@ export default function App() {
   const [voiceLocation, setVoiceLocation] = useState("");
   const [voiceCrop, setVoiceCrop] = useState("");
   const [initialTransport, setInitialTransport] = useState(false);
+  const [phoneChallengeId, setPhoneChallengeId] = useState("");
+  const [phoneCode, setPhoneCode] = useState("");
+  const [phoneBusy, setPhoneBusy] = useState(false);
+  const [phoneMessage, setPhoneMessage] = useState("");
+  const [phoneError, setPhoneError] = useState("");
 
   function saveSession(session) {
     setAccessToken(session.access_token);
@@ -226,6 +231,39 @@ export default function App() {
     await authenticatedRequest("/auth/preferences", {
       method: "PATCH", body: { preferred_language: nextLanguage },
     });
+  }
+
+  async function requestPhoneCode() {
+    setPhoneBusy(true); setPhoneError(""); setPhoneMessage(""); setPhoneChallengeId(""); setPhoneCode("");
+    try {
+      const result = await authenticatedRequest("/auth/phone-verification/request", { method: "POST" });
+      setPhoneChallengeId(result.challenge_id);
+      setPhoneMessage(t("profile.phoneCodeSent"));
+    } catch (err) {
+      setPhoneError(err.message);
+    } finally {
+      setPhoneBusy(false);
+    }
+  }
+
+  async function verifyPhoneCode(event) {
+    event.preventDefault();
+    setPhoneBusy(true); setPhoneError(""); setPhoneMessage("");
+    try {
+      const result = await authenticatedRequest("/auth/phone-verification/verify", {
+        method: "POST", body: { challenge_id: phoneChallengeId, code: phoneCode },
+      });
+      if (result.verified) {
+        setUser((current) => current ? { ...current, is_phone_verified: true } : current);
+        setPhoneChallengeId("");
+        setPhoneCode("");
+        setPhoneMessage(t("profile.phoneVerified"));
+      }
+    } catch (err) {
+      setPhoneError(err.message);
+    } finally {
+      setPhoneBusy(false);
+    }
   }
 
   async function handleAuth(event) {
@@ -489,6 +527,48 @@ export default function App() {
         {!showPlotForm && <button className="secondary-button" onClick={() => {setShowPlotForm(true);setShowCropForm(false);setError("");}}>+ {t("farm.addFarm")}</button>}
       </section>
       <VoiceCommandBar onCommand={handleVoiceCommand} />
+      {user.phone_number && (
+        <section className="work-card phone-verification-panel" aria-labelledby="phone-verification-title">
+          <div className="card-heading">
+            <div>
+              <p className="eyebrow">{t("profile.phoneVerification")}</p>
+              <h2 id="phone-verification-title">{user.is_phone_verified ? t("profile.phoneVerified") : t("profile.phoneNotVerified")}</h2>
+              <p className="muted">{user.phone_number}</p>
+            </div>
+            <span className={user.is_phone_verified ? "status-pill completed" : "status-pill planned"}>
+              {user.is_phone_verified ? t("profile.verified") : t("profile.pending")}
+            </span>
+          </div>
+          {!user.is_phone_verified && (
+            <>
+              <p className="form-help">{t("profile.phoneVerificationHelp")}</p>
+              {!phoneChallengeId ? (
+                <button className="primary-button" type="button" onClick={requestPhoneCode} disabled={phoneBusy}>
+                  {phoneBusy ? t("common.loading") : t("profile.sendPhoneCode")}
+                </button>
+              ) : (
+                <form className="phone-verification-form" onSubmit={verifyPhoneCode}>
+                  <label>{t("profile.phoneCode")}<input
+                    name="phone_verification_code" type="text" inputMode="numeric" autoComplete="one-time-code"
+                    pattern="[0-9]{6}" minLength={6} maxLength={6} value={phoneCode}
+                    onChange={(event) => setPhoneCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+                    required
+                  /></label>
+                  <p className="form-help">{t("profile.phoneCodeExpiry")}</p>
+                  <div className="form-actions">
+                    <button className="primary-button" type="submit" disabled={phoneBusy || phoneCode.length !== 6}>
+                      {phoneBusy ? t("common.loading") : t("profile.verifyPhoneCode")}
+                    </button>
+                    <button className="text-button" type="button" disabled={phoneBusy} onClick={requestPhoneCode}>{t("profile.resendPhoneCode")}</button>
+                  </div>
+                </form>
+              )}
+            </>
+          )}
+          {phoneMessage && <p className="message success" role="status">{phoneMessage}</p>}
+          {phoneError && <p className="message error" role="alert">{phoneError}</p>}
+        </section>
+      )}
       {notice && <p className="message success">{notice}</p>}
       {error && <p className="message error">{error}</p>}
 
