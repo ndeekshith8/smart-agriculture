@@ -73,3 +73,13 @@ class TokenResponse(BaseModel):
 
 class LanguagePreferenceUpdate(BaseModel):
     preferred_language: Literal["te", "hi", "en"]
+
+
+class PhoneVerificationConfirm(BaseModel):
+    challenge_id: str = Field(min_length=36, max_length=36)
+    code: str = Field(pattern=r"^\\d{6}$")
+
+
+class PhoneVerificationResult(BaseModel):
+    verified: bool
+    message: str
