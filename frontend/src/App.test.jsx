@@ -1,0 +1,125 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import App from "./App.jsx";
+import { LanguageProvider } from "./i18n.jsx";
+
+const farmerSession = {
+  access_token: "test-access-token",
+  refresh_token: "test-refresh-token",
+  expires_in: 900,
+  user: {
+    id: "farmer-1",
+    full_name: "Ravi Kumar",
+    phone_number: "+919876543210",
+    email: null,
+    role: "farmer",
+    account_status: "active",
+    is_phone_verified: false,
+    is_email_verified: false,
+    preferred_language: "en",
+  },
+};
+
+const savedPlot = {
+  id: "plot-1",
+  soil_type: "red",
+  water_source: "borewell",
+  village: "Chinna Ganjam",
+  mandal: "Chirala",
+  district: "Bapatla",
+  state: "Andhra Pradesh",
+};
+
+const savedCrop = {
+  id: "crop-cycle-1",
+  crop_name: "Paddy",
+  variety: null,
+  season: "kharif",
+  cultivation_date: "2026-12-01",
+  expected_harvest_date: null,
+};
+
+function jsonResponse(data, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => data,
+  };
+}
+
+describe("farmer first-use journey", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    sessionStorage.setItem("sa_language", "en");
+    vi.stubGlobal("fetch", vi.fn(async (url, options = {}) => {
+      const method = options.method || "GET";
+      if (url.endsWith("/auth/register") && method === "POST") {
+        return jsonResponse(farmerSession, 201);
+      }
+      if (url.endsWith("/farmer/plots") && method === "GET") {
+        return jsonResponse([]);
+      }
+      if (url.endsWith("/farmer/plots") && method === "POST") {
+        return jsonResponse(savedPlot, 201);
+      }
+      if (url.endsWith("/farmer/plots/plot-1/crop-cycles") && method === "POST") {
+        return jsonResponse(savedCrop, 201);
+      }
+      throw new Error(`Unexpected API request: ${method} ${url}`);
+    }));
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("registers a farmer, saves farm details, then records the selected crop", async () => {
+    const user = userEvent.setup();
+    render(
+      <LanguageProvider>
+        <App />
+      </LanguageProvider>,
+    );
+
+    await user.type(screen.getByLabelText("Full name"), "Ravi Kumar");
+    await user.type(screen.getByLabelText("Mobile number"), "+919876543210");
+    await user.type(screen.getByLabelText("Password"), "StrongPass123!");
+    await user.click(screen.getByRole("checkbox", {
+      name: "I agree to the terms and privacy notice.",
+    }));
+    await user.click(screen.getByRole("button", { name: "Create farmer account" }));
+
+    expect(await screen.findByText("Tell us about your farm")).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("What type of soil do you have?"), "red");
+    await user.selectOptions(screen.getByLabelText("What is your water source?"), "borewell");
+    await user.type(screen.getByLabelText("Village"), "Chinna Ganjam");
+    await user.type(screen.getByLabelText("Mandal / Taluk"), "Chirala");
+    await user.type(screen.getByLabelText("District"), "Bapatla");
+    await user.type(screen.getByLabelText("State"), "Andhra Pradesh");
+    await user.click(screen.getByRole("button", { name: "Save farm details" }));
+
+    expect(await screen.findByText("Which crop are you growing?")).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Crop"), "Paddy");
+    await user.selectOptions(screen.getByLabelText("Growing season"), "kharif");
+    await user.clear(screen.getByLabelText("Cultivation date"));
+    await user.type(screen.getByLabelText("Cultivation date"), "2026-12-01");
+    await user.click(screen.getByRole("button", { name: "Start crop progress" }));
+
+    expect(await screen.findByText("Paddy")).toBeInTheDocument();
+    expect(screen.getByText("Crop progress")).toBeInTheDocument();
+
+    await waitFor(() => {
+      const requests = fetch.mock.calls;
+      expect(requests.some(([url, options]) =>
+        url.endsWith("/farmer/plots") && options?.method === "POST"
+      )).toBe(true);
+      expect(requests.some(([url, options]) =>
+        url.endsWith("/farmer/plots/plot-1/crop-cycles") && options?.method === "POST"
+      )).toBe(true);
+    });
+  });
+});
