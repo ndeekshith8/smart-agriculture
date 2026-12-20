@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import secrets
 from hmac import compare_digest
 
@@ -17,6 +19,15 @@ def cookie_auth_enabled() -> bool:
 
 def _secure_cookie() -> bool:
     return settings.auth_cookie_secure or settings.app_env.lower() == "production"
+
+
+def _new_csrf_token() -> str:
+    secret = settings.auth_secret_key
+    if not secret:
+        raise RuntimeError("AUTH_SECRET_KEY must be configured for CSRF protection.")
+    nonce = secrets.token_urlsafe(32)
+    signature = hmac.new(secret.encode("utf-8"), nonce.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{nonce}.{signature}"
 
 
 def set_auth_cookies(response: Response, tokens: TokenResponse) -> None:
@@ -45,7 +56,7 @@ def set_auth_cookies(response: Response, tokens: TokenResponse) -> None:
     )
     response.set_cookie(
         CSRF_COOKIE,
-        secrets.token_urlsafe(32),
+        _new_csrf_token(),
         max_age=settings.refresh_token_days * 24 * 60 * 60,
         httponly=False,
         secure=secure,
@@ -85,6 +96,19 @@ def require_csrf(request: Request) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Your security token is missing or expired. Refresh the page and try again.",
         )
+
+    try:
+        nonce, signature = cookie_token.rsplit(".", 1)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid security token.")
+    secret = settings.auth_secret_key
+    expected = hmac.new(
+        (secret or "").encode("utf-8"),
+        nonce.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    if not secret or not compare_digest(signature, expected):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid security token.")
 
     origin = request.headers.get("origin")
     if origin and origin.rstrip("/") != settings.frontend_origin.rstrip("/"):
