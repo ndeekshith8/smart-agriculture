@@ -150,7 +150,9 @@ const translations = {
       expertApps: "Pending expert applications", reports: "Crop reports awaiting expert assignment",
       assign: "Assign report", chooseExpert: "Assign to verified expert", approve: "Approve expert",
       reject: "Reject", credentialCheck: "I have checked the original qualification, identity and professional registration documents.",
-      reviewNote: "Review note", noExperts: "There are no currently verified experts available for assignment."
+      reviewNote: "Review note", noExperts: "There are no currently verified experts available for assignment.",
+      auditTitle: "Recent audit activity", auditIntro: "Latest 50 recorded account, verification, consultation and booking actions.",
+      auditLoading: "Loading audit activity...", auditEmpty: "No audit events yet", auditEmptyHelp: "Recorded security and workflow actions will appear here."
     },
   },
   te: {
@@ -302,7 +304,9 @@ const translations = {
       expertApps: "పరిశీలనలో ఉన్న నిపుణుల దరఖాస్తులు", reports: "నిపుణుడి కేటాయింపు కోసం పంట నివేదికలు",
       assign: "నివేదిక కేటాయించండి", chooseExpert: "ధృవీకరించిన నిపుణుడిని ఎంచుకోండి", approve: "నిపుణుడిని ఆమోదించండి",
       reject: "తిరస్కరించండి", credentialCheck: "అసలు విద్యార్హత, గుర్తింపు మరియు వృత్తి నమోదు పత్రాలను పరిశీలించాను.",
-      reviewNote: "సమీక్ష గమనిక", noExperts: "ప్రస్తుతం కేటాయించడానికి ధృవీకరించిన నిపుణులు లేరు."
+      reviewNote: "సమీక్ష గమనిక", noExperts: "ప్రస్తుతం కేటాయించడానికి ధృవీకరించిన నిపుణులు లేరు.",
+      auditTitle: "ఇటీవలి ఆడిట్ కార్యకలాపాలు", auditIntro: "ఇటీవలి 50 ఖాతా, ధృవీకరణ, సంప్రదింపు మరియు బుకింగ్ చర్యలు.",
+      auditLoading: "ఆడిట్ వివరాలు లోడ్ అవుతున్నాయి...", auditEmpty: "ఇంకా ఆడిట్ వివరాలు లేవు", auditEmptyHelp: "భద్రత మరియు పని విధాన చర్యలు ఇక్కడ కనిపిస్తాయి."
     },
   },
   hi: {
@@ -454,7 +458,9 @@ const translations = {
       expertApps: "समीक्षा के लिए विशेषज्ञ आवेदन", reports: "विशेषज्ञ को सौंपने के लिए फसल रिपोर्ट",
       assign: "रिपोर्ट सौंपें", chooseExpert: "सत्यापित विशेषज्ञ चुनें", approve: "विशेषज्ञ को स्वीकृत करें",
       reject: "अस्वीकार करें", credentialCheck: "मैंने मूल योग्यता, पहचान और पेशेवर पंजीकरण दस्तावेज़ जाँच लिए हैं।",
-      reviewNote: "समीक्षा टिप्पणी", noExperts: "अभी कोई सत्यापित विशेषज्ञ उपलब्ध नहीं है।"
+      reviewNote: "समीक्षा टिप्पणी", noExperts: "अभी कोई सत्यापित विशेषज्ञ उपलब्ध नहीं है।",
+      auditTitle: "हाल की ऑडिट गतिविधि", auditIntro: "खाता, सत्यापन, परामर्श और बुकिंग की नवीनतम 50 दर्ज कार्रवाइयाँ।",
+      auditLoading: "ऑडिट गतिविधि लोड हो रही है...", auditEmpty: "अभी कोई ऑडिट घटना नहीं है", auditEmptyHelp: "दर्ज सुरक्षा और कार्यप्रवाह गतिविधियाँ यहाँ दिखाई देंगी।"
     },
   },
 };
