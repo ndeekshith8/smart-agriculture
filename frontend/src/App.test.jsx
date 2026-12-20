@@ -57,6 +57,12 @@ describe("farmer first-use journey", () => {
       if (url.endsWith("/auth/register") && method === "POST") {
         return jsonResponse(farmerSession, 201);
       }
+      if (url.endsWith("/auth/phone-verification/request") && method === "POST") {
+        return jsonResponse({ challenge_id: "11111111-1111-4111-8111-111111111111", expires_in_seconds: 300, resend_after_seconds: 60 });
+      }
+      if (url.endsWith("/auth/phone-verification/verify") && method === "POST") {
+        return jsonResponse({ verified: true, message: "Phone number verified successfully." });
+      }
       if (url.endsWith("/farmer/plots") && method === "GET") {
         return jsonResponse([]);
       }
@@ -73,6 +79,35 @@ describe("farmer first-use journey", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it("lets a signed-in farmer request and submit a phone verification code", async () => {
+    const user = userEvent.setup();
+    render(
+      <LanguageProvider>
+        <App />
+      </LanguageProvider>,
+    );
+
+    await user.type(screen.getByLabelText("Full name"), "Ravi Kumar");
+    await user.type(screen.getByLabelText("Mobile number"), "+919876543210");
+    await user.type(screen.getByLabelText("Password"), "StrongPass123!");
+    await user.click(screen.getByRole("checkbox", {
+      name: "I agree to the terms and privacy notice.",
+    }));
+    await user.click(screen.getByRole("button", { name: "Create farmer account" }));
+
+    await user.click(await screen.findByRole("button", { name: "Send verification code" }));
+    const codeInput = await screen.findByLabelText("Six-digit verification code");
+    await user.type(codeInput, "123456");
+    await user.click(screen.getByRole("button", { name: "Verify phone number" }));
+
+    expect(await screen.findByRole("heading", { name: "Phone number verified" })).toBeInTheDocument();
+    expect(fetch.mock.calls.some(([url, options]) =>
+      url.endsWith("/auth/phone-verification/verify") &&
+      options?.method === "POST" &&
+      JSON.parse(options.body).code === "123456"
+    )).toBe(true);
   });
 
   it("registers a farmer, saves farm details, then records the selected crop", async () => {
