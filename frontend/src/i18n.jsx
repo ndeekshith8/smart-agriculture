@@ -51,6 +51,15 @@ const translations = {
       checkOwnerLink: "Check owner application",
       checkExpertLink: "Check expert application",
       backToSignIn: "Back to sign in",
+      forgotPassword: "Forgot password?",
+      resetPassword: "Reset password",
+      resetHelp: "Enter the verified mobile number linked to your account.",
+      resetCodeHelp: "Enter the six-digit code sent to your verified mobile number and choose a new password.",
+      sendResetCode: "Send reset code",
+      resetCode: "Six-digit reset code",
+      newPassword: "New password",
+      passwordResetSent: "If an account with a verified phone number exists, a reset code will be sent.",
+      passwordResetDone: "Password updated. Sign in again with your new password."
     },
     farm: {
       workspace: "Farmer workspace",
@@ -217,6 +226,15 @@ const translations = {
       checkOwnerLink: "యజమాని దరఖాస్తు చూడండి",
       checkExpertLink: "నిపుణుడి దరఖాస్తు చూడండి",
       backToSignIn: "లాగిన్‌కు తిరిగి",
+      forgotPassword: "పాస్‌వర్డ్ మర్చిపోయారా?",
+      resetPassword: "పాస్‌వర్డ్ మార్చండి",
+      resetHelp: "మీ ఖాతాకు అనుసంధానమైన ధృవీకరించిన మొబైల్ నంబర్ నమోదు చేయండి.",
+      resetCodeHelp: "మీ ధృవీకరించిన మొబైల్‌కు వచ్చిన ఆరు అంకెల కోడ్‌ను నమోదు చేసి కొత్త పాస్‌వర్డ్ ఎంచుకోండి.",
+      sendResetCode: "రీసెట్ కోడ్ పంపండి",
+      resetCode: "ఆరు అంకెల రీసెట్ కోడ్",
+      newPassword: "కొత్త పాస్‌వర్డ్",
+      passwordResetSent: "ధృవీకరించిన ఫోన్ నంబర్‌తో ఖాతా ఉంటే రీసెట్ కోడ్ పంపబడుతుంది.",
+      passwordResetDone: "పాస్‌వర్డ్ మార్చబడింది. కొత్త పాస్‌వర్డ్‌తో మళ్లీ లాగిన్ అవ్వండి."
     },
     farm: {
       workspace: "రైతు డ్యాష్‌బోర్డ్",
@@ -383,6 +401,15 @@ const translations = {
       checkOwnerLink: "मालिक आवेदन देखें",
       checkExpertLink: "विशेषज्ञ आवेदन देखें",
       backToSignIn: "साइन इन पर वापस जाएँ",
+      forgotPassword: "पासवर्ड भूल गए?",
+      resetPassword: "पासवर्ड रीसेट करें",
+      resetHelp: "अपने खाते से जुड़े सत्यापित मोबाइल नंबर को दर्ज करें।",
+      resetCodeHelp: "अपने सत्यापित मोबाइल पर भेजा गया छह अंकों का कोड दर्ज करें और नया पासवर्ड चुनें।",
+      sendResetCode: "रीसेट कोड भेजें",
+      resetCode: "छह अंकों का रीसेट कोड",
+      newPassword: "नया पासवर्ड",
+      passwordResetSent: "यदि सत्यापित फोन नंबर वाला खाता मौजूद है, तो रीसेट कोड भेजा जाएगा।",
+      passwordResetDone: "पासवर्ड अपडेट हो गया है। नए पासवर्ड से फिर साइन इन करें।"
     },
     farm: {
       workspace: "किसान डैशबोर्ड",
