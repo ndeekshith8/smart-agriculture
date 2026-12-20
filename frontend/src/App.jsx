@@ -65,6 +65,8 @@ export default function App() {
   const { language, setLanguage, t } = useLanguage();
   const [authMode, setAuthMode] = useState("register");
   const [passwordResetPhone, setPasswordResetPhone] = useState("");
+  const isPasswordResetRequest = authMode === "password-reset-request";
+  const isPasswordResetConfirm = authMode === "password-reset-confirm";
   const [accessToken, setAccessToken] = useState("");
   const [refreshToken, setRefreshToken] = useState("");
   const [user, setUser] = useState(null);
