@@ -379,36 +379,24 @@ def _verify_registered_phone(client, headers, sender):
     assert verified.status_code == 200
 
 
-def test_password_reset_requires_verified_phone_and_revokes_existing_sessions(client, monkeypatch):
-    from app.auth import router as auth_router
-
+def test_password_reset_requires_verified_phone_and_revokes_existing_sessions(client):
     sender = _CapturingSmsSender()
     app.dependency_overrides[get_sms_sender] = lambda: sender
     headers = _auth_headers(client)
     _verify_registered_phone(client, headers, sender)
 
-    captured_challenges = []
-    original_digest = auth_router._phone_otp_digest
-
-    def capture_reset_challenge(challenge_id, code, purpose="phone-verification"):
-        if purpose == "password-reset":
-            captured_challenges.append(str(challenge_id))
-        return original_digest(challenge_id, code, purpose)
-
-    monkeypatch.setattr(auth_router, "_phone_otp_digest", capture_reset_challenge)
     requested = client.post(
         "/api/v1/auth/password-reset/request",
         json={"phone_number": "+919876543210"},
     )
     assert requested.status_code == 202
     assert "challenge_id" not in requested.json()
-    assert captured_challenges
     reset_code = sender.sent[-1][1]
 
     confirmed = client.post(
         "/api/v1/auth/password-reset/confirm",
         json={
-            "challenge_id": captured_challenges[-1],
+            "phone_number": "+919876543210",
             "code": reset_code,
             "new_password": "A-new-strong-password-456",
         },
