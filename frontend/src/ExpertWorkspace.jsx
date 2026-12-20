@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LanguageSwitcher, useLanguage } from "./i18n.jsx";
+import PhoneVerificationPanel from "./PhoneVerificationPanel.jsx";
 
 function submittedAt(value, language) {
   const locale = language === "te" ? "te-IN" : language === "hi" ? "hi-IN" : "en-IN";
@@ -88,7 +89,7 @@ export default function ExpertWorkspace({ user, request, onLogout }) {
         <div className="user-menu"><LanguageSwitcher onChange={(next) => request("/auth/preferences", { method: "PATCH", body: { preferred_language: next } })} /><span>{user.full_name} · Verified expert</span><button className="text-button" onClick={onLogout}>{t("common.signOut")}</button></div>
       </header>
 
-      <section className="workspace-heading">
+      <PhoneVerificationPanel user={user} request={request} />\n\n      <section className="workspace-heading">
         <div><p className="eyebrow">{t("auth.expert")}</p><h1>{t("expert.title")}</h1><p>{t("expert.intro")}</p></div>
         <button className="secondary-button" onClick={loadCases} disabled={loading}>{t("common.refresh")}</button>
       </section>
