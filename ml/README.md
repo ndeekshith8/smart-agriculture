@@ -27,7 +27,7 @@ Before choosing or downloading a source, read [the dataset selection and audit p
 
 The official PlantDoc repository metadata audit is complete. Its current tree has 2,578 image files across 28 folders, 12 exact duplicate groups (11 crossing train/test), and 9 groups with conflicting folder labels. The README says images were scraped from the internet, so the repository CC BY 4.0 notice does not by itself clear underlying image rights. PlantDoc is on hold pending image-level cleanup, expert label review and rights review; see [the audit report](../docs/PLANTDOC_AUDIT.md).
 
-The next training-data audit is Groundnut Koppal. The published source facts and intake gates are recorded in [the Groundnut dataset audit](../docs/GROUNDNUT_DATASET_AUDIT.md). Establish original-to-derived image families from its Metadata.xlsx workbook before creating splits. Do not train until source, label, image-integrity, duplicate and split-leakage checks pass.
+Groundnut Koppal archive and workbook have now been inspected. All 10,361 JPEGs decode and folder counts match the published class totals, but training is on hold: the workbook has 147 repeated File IDs (143 with conflicting labels), one archive image lacks a metadata row, and it provides no original-photo family identifier. Exact-byte screening found 10 duplicate groups, eight with conflicting healthy/nutrition-deficiency folder labels. The supplied test split is not yet certified as leakage-resistant; near-duplicate screening, family mapping and expert label adjudication are still required. See [the updated Groundnut dataset audit](../docs/GROUNDNUT_DATASET_AUDIT.md).
 
 ### Prepare Digital Green expert annotations
 
