@@ -2,11 +2,12 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from app.auth.cookies import ACCESS_COOKIE, require_csrf
 from app.core.security import decode_token
 from app.db import get_db
 from app.models import AgriculturalExpertProfile, AuthSession, OwnerProfile, User
@@ -65,13 +66,17 @@ def expire_expert_verification_if_needed(db: Session, user: User) -> bool:
 
 
 def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     db: Session = Depends(get_db),
 ) -> User:
-    if credentials is None:
+    token = credentials.credentials if credentials is not None else request.cookies.get(ACCESS_COOKIE)
+    if not token:
         raise HTTPException(status_code=401, detail="Authentication required.")
+    if credentials is None and request.method not in {"GET", "HEAD", "OPTIONS"}:
+        require_csrf(request)
     try:
-        payload = decode_token(credentials.credentials, "access")
+        payload = decode_token(token, "access")
         user_id, session_id = UUID(payload["sub"]), UUID(payload["sid"])
     except (jwt.InvalidTokenError, KeyError, ValueError):
         raise HTTPException(status_code=401, detail="Invalid or expired access token.")
