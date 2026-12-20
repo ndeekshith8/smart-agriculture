@@ -179,6 +179,12 @@ def test_owner_can_accept_and_complete_transport_booking(client):
     start = date.today() + timedelta(days=4)
     booking = request_transport(client, farmer_token, listing["id"], start)
     booking_id = booking.json()["id"]
+    premature_consent = client.put(
+        f"/api/v1/transport/bookings/{booking_id}/contact-consent",
+        json={"share_contact": True},
+        headers={"Authorization": f"Bearer {farmer_token}"},
+    )
+    assert premature_consent.status_code == 409
 
     accepted = client.post(
         f"/api/v1/transport/bookings/{booking_id}/decision",
