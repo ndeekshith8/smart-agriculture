@@ -61,7 +61,7 @@ The workbook has 10,360 data rows. One archive image, `test/early_leaf_spot_1/dr
 
 The paper says the 10,361 processed images were generated from 3,059 raw photographs through cropping/resizing and augmentation. The supplied workbook does **not** provide a parent-photo or family ID. File IDs alone do not establish which crops or augmented variants came from the same original photograph.
 
-The archive's existing Train/Test folders can be preserved as the source's supplied split, but they cannot yet be certified as plant- or capture-independent. The absence of byte-identical cross-split files does not rule out near-duplicate crops or augmented variants crossing the split. Perceptual near-duplicate screening and source-family mapping remain outstanding.
+The archive's existing Train/Test folders can be preserved as the source's supplied split, but they cannot yet be certified as plant- or capture-independent. A 64-bit perceptual-hash screen at Hamming distance ≤4 found 839 candidate pairs (39 at distance 0, 221 at distance 2 and 579 at distance 4); none crossed the supplied Train/Test boundary. The eight cross-class candidate pairs were the same exact healthy/nutrition-deficiency duplicates identified by SHA-256. This screen is heuristic and cannot prove that transformed crops from one original capture do not cross splits. Source-family mapping remains outstanding.
 
 ## Suitability assessment
 
