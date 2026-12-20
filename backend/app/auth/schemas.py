@@ -64,9 +64,9 @@ class UserResponse(BaseModel):
     preferred_language: str
 
 class TokenResponse(BaseModel):
-    access_token: str
-    refresh_token: str
-    token_type: Literal["bearer"] = "bearer"
+    access_token: str | None = None
+    refresh_token: str | None = None
+    token_type: Literal["bearer", "cookie"] = "bearer"
     expires_in: int
     user: UserResponse
 
