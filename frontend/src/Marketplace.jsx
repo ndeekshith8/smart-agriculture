@@ -35,10 +35,12 @@ export default function Marketplace({ user, request, initialTransport = false, o
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [contactDetails, setContactDetails] = useState({});
 
   async function loadMarketplace() {
     setLoading(true);
     setError("");
+    setContactDetails({});
     try {
       if (isOwner) {
         const [ownerListings, ownerBookings] = await Promise.all([
@@ -173,6 +175,69 @@ export default function Marketplace({ user, request, initialTransport = false, o
     }
   }
 
+  async function updateContactConsent(booking, shareContact) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await request("/marketplace/bookings/" + booking.id + "/contact-consent", {
+        method: "PUT",
+        body: { share_contact: shareContact },
+      });
+      setContactDetails({});
+      setNotice(shareContact
+        ? "You agreed to share your phone number for this accepted booking."
+        : "Your contact-sharing consent has been withdrawn.");
+      await loadMarketplace();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function showContactDetails(bookingId) {
+    setBusy(true);
+    setError("");
+    try {
+      const details = await request("/marketplace/bookings/" + bookingId + "/contact-details");
+      setContactDetails((current) => ({ ...current, [bookingId]: details }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function renderContactSharing(booking) {
+    const ownConsent = isOwner ? booking.owner_contact_consent : booking.farmer_contact_consent;
+    const otherConsent = isOwner ? booking.farmer_contact_consent : booking.owner_contact_consent;
+    const details = contactDetails[booking.id];
+    return (
+      <div className="booking-contact-sharing">
+        <p className="muted">
+          Contact sharing: you {ownConsent ? "agreed" : "have not agreed"} · other party {otherConsent ? "agreed" : "has not agreed"}.
+        </p>
+        <div className="booking-contact-actions">
+          <button className="text-button" disabled={busy} onClick={() => updateContactConsent(booking, !ownConsent)}>
+            {ownConsent ? "Withdraw contact consent" : "Agree to share my phone"}
+          </button>
+          {ownConsent && otherConsent && (
+            <button className="secondary-button" disabled={busy} onClick={() => showContactDetails(booking.id)}>
+              View contact details
+            </button>
+          )}
+        </div>
+        {details && (
+          <div className="booking-contact-details">
+            <p><strong>Farmer:</strong> {details.farmer.full_name} · {details.farmer.phone_number}</p>
+            <p><strong>Equipment owner:</strong> {details.owner.full_name} · {details.owner.phone_number}</p>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   async function toggleListing(listing) {
     setBusy(true);
     setError("");
@@ -274,7 +339,7 @@ export default function Marketplace({ user, request, initialTransport = false, o
                 <div><strong>{booking.listing_title || "Equipment booking"}</strong><p>{booking.start_date} to {booking.end_date}</p><small>Request reference: {booking.id.slice(0, 8)}</small></div>
                 <div className="booking-actions"><span className={`status-pill ${booking.status}`}>{booking.status}</span>
                   {booking.status === "requested" && <><button className="primary-button" disabled={busy} onClick={() => decideBooking(booking.id, "accept")}>Accept</button><button className="text-button" disabled={busy} onClick={() => decideBooking(booking.id, "reject")}>Decline</button></>}
-                  {booking.status === "accepted" && <button className="secondary-button" disabled={busy} onClick={() => completeBooking(booking.id)}>Mark completed</button>}
+                  {booking.status === "accepted" && <>{renderContactSharing(booking)}<button className="secondary-button" disabled={busy} onClick={() => completeBooking(booking.id)}>Mark completed</button></>}
                 </div>
               </article>
             ))}</div> : <div className="empty-state"><h3>No booking requests</h3><p>New requests from farmers will appear here.</p></div>}
@@ -324,6 +389,7 @@ export default function Marketplace({ user, request, initialTransport = false, o
               <article className="booking-card" key={booking.id}>
                 <div><strong>{booking.listing_title || "Equipment booking"}</strong><p>{booking.start_date} to {booking.end_date}</p><small>Request reference: {booking.id.slice(0, 8)}</small></div>
                 <div className="booking-actions"><span className={`status-pill ${booking.status}`}>{booking.status}</span>
+                  {booking.status === "accepted" && renderContactSharing(booking)}
                   {booking.status === "requested" && <button className="text-button" disabled={busy} onClick={async () => {
                     setBusy(true); setError("");
                     try {
@@ -340,7 +406,7 @@ export default function Marketplace({ user, request, initialTransport = false, o
         </>
       )}
 
-      <p className="marketplace-privacy-note">Your phone number is not shown in public listings. Contact sharing will be added to the confirmed-booking flow.</p>
+      <p className="marketplace-privacy-note">Your phone number stays private until a booking is accepted and both parties agree to share it. Either party can withdraw consent.</p>
       <footer className="workspace-footer">Smart Agriculture · Equipment requests are confirmed only after the owner accepts.</footer>
     </main>
   );
