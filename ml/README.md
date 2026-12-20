@@ -23,7 +23,9 @@ Do not commit downloaded image datasets or model weights to Git. Keep local copi
 
 First, review `ml/dataset_sources.csv` and the original dataset licence. A registry entry is a research note, not a legal opinion or proof that a Kaggle mirror has the same rights as its upstream dataset.
 
-Before choosing or downloading a source, read [the dataset selection and audit plan](../docs/ML_DATASET_SELECTION.md). The initial priorities are Digital Green farmer-field images for independent field evaluation and the Koppal groundnut set as a crop-specific training candidate, subject to image-family and label audits. No source has been downloaded or approved for training yet.
+Before choosing or downloading a source, read [the dataset selection and audit plan](../docs/ML_DATASET_SELECTION.md). A Digital Green snapshot has already been checked in a controlled validation run: 989 image files decoded, 872 image-level annotation records were accepted, and 117 were held for manual review. Keep that source reserved for independent field-style evaluation; do not use it in the first training run. The raw archive and audit reports are not committed to Git.
+
+The next training-data audit is the official PlantDoc repository (CC BY 4.0 with attribution), followed by the Groundnut Koppal source after original-to-derived image families have been established. Neither source is approved for training merely because its repository or dataset card lists a licence. Run the source, label, image-integrity, duplicate and split-leakage checks first.
 
 ### Prepare Digital Green expert annotations
 
