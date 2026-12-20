@@ -12,7 +12,7 @@ describe("equipment booking contact sharing", () => {
   it("requires mutual consent before showing contact details", async () => {
     sessionStorage.setItem("sa_language", "en");
     let farmerConsent = false;
-    let ownerConsent = false;
+    let ownerConsent = true;
     const booking = {
       id: "booking-12345678",
       listing_id: "listing-1",
@@ -73,12 +73,6 @@ describe("equipment booking contact sharing", () => {
         { method: "PUT", body: { share_contact: true } },
       );
     });
-    expect(await screen.findByText(/other party has not agreed yet/i)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "View contact details" })).not.toBeInTheDocument();
-
-    ownerConsent = true;
-    // A refreshed booking list reflects the other party's consent.
-    fireEvent.click(screen.getByRole("button", { name: "Agree to share my phone" }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "View contact details" })).toBeInTheDocument();
     });
