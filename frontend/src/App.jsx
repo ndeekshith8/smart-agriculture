@@ -532,7 +532,7 @@ export default function App() {
           <div className="card-heading">
             <div>
               <p className="eyebrow">{t("profile.phoneVerification")}</p>
-              <h2 id="phone-verification-title">{user.is_phone_verified ? t("profile.phoneVerified") : t("profile.phoneNotVerified")}</h2>
+              <h2 id="phone-verification-title">{user.is_phone_verified ? t("profile.phoneVerifiedTitle") : t("profile.phoneNotVerified")}</h2>
               <p className="muted">{user.phone_number}</p>
             </div>
             <span className={user.is_phone_verified ? "status-pill completed" : "status-pill planned"}>
