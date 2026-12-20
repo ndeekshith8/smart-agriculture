@@ -327,11 +327,11 @@ export default function AdminWorkspace({ user, request, onLogout }) {
 
       <section className="admin-application-section">
         <div className="section-title-row">
-          <div><p className="eyebrow">Security and accountability</p><h2>Recent audit activity</h2></div>
+          <div><p className="eyebrow">Security and accountability</p><h2>{t("admin.auditTitle")}</h2></div>
           <span className="count-pill">{auditLogs.length}</span>
         </div>
-        <p className="muted">Latest 50 recorded account, verification, consultation and booking actions.</p>
-        {loading ? <p className="muted">Loading audit activity...</p> : auditLogs.length ? (
+        <p className="muted">{t("admin.auditIntro")}</p>
+        {loading ? <p className="muted">{t("admin.auditLoading")}</p> : auditLogs.length ? (
           <div className="admin-application-list">
             {auditLogs.map((item) => (
               <article className="admin-price-card" key={item.id}>
@@ -350,7 +350,7 @@ export default function AdminWorkspace({ user, request, onLogout }) {
               </article>
             ))}
           </div>
-        ) : <div className="empty-state"><h3>No audit events yet</h3><p>Recorded security and workflow actions will appear here.</p></div>}
+        ) : <div className="empty-state"><h3>{t("admin.auditEmpty")}</h3><p>{t("admin.auditEmptyHelp")}</p></div>}
       </section>
 
       <footer className="workspace-footer">Smart Agriculture · Administrator actions are restricted to approved admin accounts.</footer>
