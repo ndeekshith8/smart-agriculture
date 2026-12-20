@@ -6,8 +6,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import expire_expert_verification_if_needed, require_roles
+from app.audit import record_audit_event
 from app.db import get_db
-from app.models import AgriculturalExpertProfile, CropCycle, DiseaseReport, MarketPrice, OwnerProfile, User
+from app.models import AgriculturalExpertProfile, AuditLog, CropCycle, DiseaseReport, MarketPrice, OwnerProfile, User
 from app.market.schemas import MarketPriceCreate, MarketPriceResponse
 from app.admin.schemas import OwnerApplicationAdminResponse, OwnerApplicationDecision
 from app.experts.schemas import (
@@ -69,6 +70,7 @@ def decide_owner_application(
     profile.reviewed_at = now
     profile.reviewed_by = current_admin.id
     profile.verification_note = payload.note
+    previous_status = profile.verification_status
     if payload.decision == "approve":
         expiry = datetime.combine(payload.expires_on, time.max, tzinfo=timezone.utc)
         profile.verification_status = "verified"
@@ -79,6 +81,11 @@ def decide_owner_application(
         profile.verification_expires_at = None
         owner.account_status = "suspended"
 
+    record_audit_event(
+        db, actor=current_admin, action=f"owner_application.{payload.decision}",
+        resource_type="owner", resource_id=owner.id,
+        details={"decision": payload.decision, "previous_status": previous_status, "new_status": profile.verification_status},
+    )
     db.commit()
     db.refresh(owner)
     db.refresh(profile)
@@ -161,6 +168,10 @@ def create_market_price(
         source_url=str(payload.source_url) if payload.source_url else None,
     )
     db.add(record)
+    record_audit_event(
+        db, actor=current_admin, action="market_price.created",
+        resource_type="market_price", resource_id=record.id,
+    )
     db.commit()
     db.refresh(record)
     return MarketPriceResponse(
@@ -239,6 +250,7 @@ def decide_expert_application(
     profile.reviewed_at = now
     profile.reviewed_by = current_admin.id
     profile.verification_note = payload.note
+    previous_status = profile.verification_status
     if payload.decision == "approve":
         expiry = datetime.combine(payload.expires_on, time.max, tzinfo=timezone.utc)
         profile.verification_status = "verified"
@@ -249,6 +261,11 @@ def decide_expert_application(
         profile.verification_expires_at = None
         expert.account_status = "suspended"
 
+    record_audit_event(
+        db, actor=current_admin, action=f"expert_application.{payload.decision}",
+        resource_type="expert", resource_id=expert.id,
+        details={"decision": payload.decision, "previous_status": previous_status, "new_status": profile.verification_status},
+    )
     db.commit()
     db.refresh(expert)
     db.refresh(profile)
@@ -338,7 +355,13 @@ def assign_report_to_expert(
         raise HTTPException(status_code=409, detail="This report is already assigned or being reviewed.")
 
     report.expert_id = expert.id
+    previous_status = report.status
     report.status = "under_review"
+    record_audit_event(
+        db, actor=current_admin, action="disease_report.assigned",
+        resource_type="disease_report", resource_id=report.id,
+        details={"previous_status": previous_status, "new_status": report.status},
+    )
     db.commit()
     db.refresh(report)
     farmer = db.get(User, report.farmer_id)
@@ -353,6 +376,34 @@ def assign_report_to_expert(
         report_status=report.status,
         assigned_expert_name=expert.full_name,
     )
+
+
+@router.get("/audit-logs")
+def list_audit_logs(
+    limit: int = 50,
+    offset: int = 0,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_roles("admin")),
+):
+    limit = max(1, min(limit, 100))
+    offset = max(0, min(offset, 10000))
+    records = db.scalars(
+        select(AuditLog).order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+        .limit(limit).offset(offset)
+    ).all()
+    return [
+        {
+            "id": str(item.id),
+            "actor_id": str(item.actor_id) if item.actor_id else None,
+            "actor_role": item.actor_role,
+            "action": item.action,
+            "resource_type": item.resource_type,
+            "resource_id": item.resource_id,
+            "details": item.details,
+            "created_at": item.created_at,
+        }
+        for item in records
+    ]
 
 
 @router.get("/verified-experts", response_model=list[ExpertApplicationAdminResponse])
