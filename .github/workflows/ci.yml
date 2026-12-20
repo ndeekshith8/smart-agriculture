@@ -63,6 +63,8 @@ jobs:
         run: |
           npm audit --json > /tmp/npm-audit.json || true
           node --input-type=module -e 'import fs from "node:fs"; const report = JSON.parse(fs.readFileSync("/tmp/npm-audit.json", "utf8")); console.log("Vulnerability totals:", JSON.stringify(report.metadata?.vulnerabilities ?? {})); for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) console.log(JSON.stringify({ package: name, severity: item.severity, direct: item.isDirect, range: item.range, fixAvailable: item.fixAvailable }));'
+      - name: Enforce frontend dependency audit
+        run: npm audit --audit-level=moderate
       - name: Run frontend component tests
         run: npm test
       - run: npm run build
