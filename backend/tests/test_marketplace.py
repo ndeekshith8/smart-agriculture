@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -12,7 +12,7 @@ from app.core.config import settings
 from app.core.security import hash_password
 from app.db import Base, get_db
 from app.main import app
-from app.models import OwnerProfile, User
+from app.models import AuditLog, OwnerProfile, User
 
 
 @pytest.fixture()
@@ -172,6 +172,11 @@ def test_listing_and_booking_lifecycle(client):
     )
     assert completed.status_code == 200
     assert completed.json()["status"] == "completed"
+
+    with Session(app.state.test_engine) as session:
+        actions = set(session.scalars(select(AuditLog.action)).all())
+        assert "equipment_booking.accepted" in actions
+        assert "equipment_booking.completed" in actions
 
 
 def test_repeated_booking_request_with_same_key_is_idempotent(client):
