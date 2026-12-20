@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user, require_roles
+from app.audit import record_audit_event
 from app.db import get_db
 from app.marketplace.schemas import (
     BookingCreate, BookingDecision, BookingResponse, ListingCreate,
@@ -244,6 +245,7 @@ def decide_booking(
     if booking.status != "requested":
         raise HTTPException(status_code=409, detail="This booking request has already been handled.")
 
+    previous_status = booking.status
     if payload.decision == "accept":
         _require_verified_owner(db, current_user.id)
         listing = db.scalar(select(EquipmentListing).where(
@@ -264,6 +266,11 @@ def decide_booking(
     else:
         booking.status = "rejected"
     booking.decision_note = payload.note
+    record_audit_event(
+        db, actor=current_user, action="equipment_booking.accepted" if payload.decision == "accept" else "equipment_booking.rejected",
+        resource_type="equipment_booking", resource_id=booking.id,
+        details={"decision": payload.decision, "previous_status": previous_status, "new_status": booking.status},
+    )
     db.commit()
     db.refresh(booking)
     return _booking_response(booking)
@@ -283,7 +290,13 @@ def cancel_booking(
         raise HTTPException(status_code=404, detail="Booking not found.")
     if booking.status != "requested":
         raise HTTPException(status_code=409, detail="Only pending booking requests can be cancelled.")
+    previous_status = booking.status
     booking.status = "cancelled"
+    record_audit_event(
+        db, actor=current_user, action="equipment_booking.cancelled",
+        resource_type="equipment_booking", resource_id=booking.id,
+        details={"previous_status": previous_status, "new_status": booking.status},
+    )
     db.commit()
     db.refresh(booking)
     return _booking_response(booking)
@@ -303,7 +316,13 @@ def complete_booking(
         raise HTTPException(status_code=404, detail="Booking not found.")
     if booking.status != "accepted":
         raise HTTPException(status_code=409, detail="Only accepted bookings can be completed.")
+    previous_status = booking.status
     booking.status = "completed"
+    record_audit_event(
+        db, actor=current_user, action="equipment_booking.completed",
+        resource_type="equipment_booking", resource_id=booking.id,
+        details={"previous_status": previous_status, "new_status": booking.status},
+    )
     db.commit()
     db.refresh(booking)
     return _booking_response(booking)
