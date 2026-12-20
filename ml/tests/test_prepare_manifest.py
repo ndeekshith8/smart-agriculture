@@ -145,3 +145,20 @@ def test_commercial_training_rejects_plantdoc_pending_rights_review(tmp_path):
 
     with pytest.raises(ManifestError, match="not cleared for commercial training"):
         validate_manifest(manifest, root, REGISTRY, commercial_use=True)
+
+
+def test_same_group_id_in_different_sources_is_scoped_independently(tmp_path):
+    root = tmp_path / "data"
+    make_image(root / "groundnut.jpg", (10, 20, 30))
+    make_image(root / "digitalgreen.jpg", (20, 30, 40))
+    make_image(root / "test.jpg", (30, 40, 50))
+    manifest = tmp_path / "manifest.csv"
+    first = row("groundnut.jpg", "img-1", "capture-1", "train")
+    second = row("digitalgreen.jpg", "img-2", "capture-1", "val")
+    second["source_id"] = "digigreen"
+    third = row("test.jpg", "img-3", "capture-2", "test")
+    write_manifest(manifest, [first, second, third])
+
+    result = validate_manifest(manifest, root, REGISTRY, commercial_use=True)
+
+    assert len(result) == 3
