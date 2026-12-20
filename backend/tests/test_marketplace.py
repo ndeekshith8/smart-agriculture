@@ -53,12 +53,12 @@ def register_farmer(client, name, phone, email):
     return response.json()["access_token"]
 
 
-def register_owner(client):
+def register_owner(client, name="Equipment Owner", phone="+919999999999", email="owner@example.com"):
     with Session(app.state.test_engine) as session:
         owner = User(
-            full_name="Equipment Owner",
-            phone_number="+919999999999",
-            email="owner@example.com",
+            full_name=name,
+            phone_number=phone,
+            email=email,
             password_hash=hash_password("A-strong-password-123"),
             role="owner",
             account_status="active",
@@ -74,7 +74,7 @@ def register_owner(client):
         ))
         session.commit()
     response = client.post("/api/v1/auth/login", json={
-        "identifier": "owner@example.com",
+        "identifier": email,
         "password": "A-strong-password-123",
     })
     assert response.status_code == 200
@@ -191,6 +191,16 @@ def test_listing_and_booking_lifecycle(client):
     )
     assert outsider_access.status_code == 404
 
+    other_owner_token = register_owner(
+        client, name="Other Equipment Owner", phone="+919999999998",
+        email="other-owner@example.com",
+    )
+    other_owner_access = client.get(
+        f"/api/v1/marketplace/bookings/{booking_id}/contact-details",
+        headers={"Authorization": f"Bearer {other_owner_token}"},
+    )
+    assert other_owner_access.status_code == 404
+
     hidden_before_consent = client.get(
         f"/api/v1/marketplace/bookings/{booking_id}/contact-details",
         headers={"Authorization": f"Bearer {farmer_token}"},
@@ -252,6 +262,12 @@ def test_listing_and_booking_lifecycle(client):
     )
     assert completed.status_code == 200
     assert completed.json()["status"] == "completed"
+
+    closed_booking_access = client.get(
+        f"/api/v1/marketplace/bookings/{booking_id}/contact-details",
+        headers={"Authorization": f"Bearer {farmer_token}"},
+    )
+    assert closed_booking_access.status_code == 409
 
     with Session(app.state.test_engine) as session:
         actions = set(session.scalars(select(AuditLog.action)).all())
