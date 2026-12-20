@@ -97,10 +97,13 @@ def _phone_otp_digest(challenge_id: UUID, code: str) -> str:
 
 @router.post("/phone-verification/request", status_code=status.HTTP_202_ACCEPTED)
 def request_phone_verification(
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     sms_sender: SmsSender = Depends(get_sms_sender),
 ):
+    # Apply shared IP + account-phone limits before opening the row-lock transaction.
+    enforce_auth_attempt_rate_limit(request, current_user.phone_number or str(current_user.id), db)
     # Serialize challenge issuance per account so parallel requests cannot bypass cooldowns.
     locked_user = db.scalar(
         select(User).where(User.id == current_user.id).with_for_update()
@@ -175,9 +178,12 @@ def request_phone_verification(
 @router.post("/phone-verification/verify", response_model=PhoneVerificationResult)
 def verify_phone_number(
     payload: PhoneVerificationConfirm,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    # Rate-limit guesses across workers as well as enforcing the per-challenge attempt cap.
+    enforce_auth_attempt_rate_limit(request, current_user.phone_number or str(current_user.id), db)
     try:
         challenge_id = UUID(payload.challenge_id)
     except ValueError:
