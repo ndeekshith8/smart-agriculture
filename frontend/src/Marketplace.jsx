@@ -185,9 +185,7 @@ export default function Marketplace({ user, request, initialTransport = false, o
         body: { share_contact: shareContact },
       });
       setContactDetails({});
-      setNotice(shareContact
-        ? "You agreed to share your phone number for this accepted booking."
-        : "Your contact-sharing consent has been withdrawn.");
+      setNotice(shareContact ? t("marketplace.contactGrantedNotice") : t("marketplace.contactRevokedNotice"));
       await loadMarketplace();
     } catch (err) {
       setError(err.message);
@@ -216,22 +214,22 @@ export default function Marketplace({ user, request, initialTransport = false, o
     return (
       <div className="booking-contact-sharing">
         <p className="muted">
-          Contact sharing: you {ownConsent ? "agreed" : "have not agreed"} · other party {otherConsent ? "agreed" : "has not agreed"}.
+          {ownConsent ? t("marketplace.contactYouAgreed") : t("marketplace.contactYouNotAgreed")} · {otherConsent ? t("marketplace.contactOtherAgreed") : t("marketplace.contactOtherNotAgreed")}
         </p>
         <div className="booking-contact-actions">
           <button className="text-button" disabled={busy} onClick={() => updateContactConsent(booking, !ownConsent)}>
-            {ownConsent ? "Withdraw contact consent" : "Agree to share my phone"}
+            {ownConsent ? t("marketplace.contactWithdraw") : t("marketplace.contactAgree")}
           </button>
           {ownConsent && otherConsent && (
             <button className="secondary-button" disabled={busy} onClick={() => showContactDetails(booking.id)}>
-              View contact details
+              {t("marketplace.contactView")}
             </button>
           )}
         </div>
         {details && (
           <div className="booking-contact-details">
-            <p><strong>Farmer:</strong> {details.farmer.full_name} · {details.farmer.phone_number}</p>
-            <p><strong>Equipment owner:</strong> {details.owner.full_name} · {details.owner.phone_number}</p>
+            <p><strong>{t("marketplace.contactFarmer")}:</strong> {details.farmer.full_name} · {details.farmer.phone_number}</p>
+            <p><strong>{t("marketplace.contactOwner")}:</strong> {details.owner.full_name} · {details.owner.phone_number}</p>
           </div>
         )}
       </div>
@@ -406,7 +404,7 @@ export default function Marketplace({ user, request, initialTransport = false, o
         </>
       )}
 
-      <p className="marketplace-privacy-note">Your phone number stays private until a booking is accepted and both parties agree to share it. Either party can withdraw consent.</p>
+      <p className="marketplace-privacy-note">{t("marketplace.contactPrivacy")}</p>
       <footer className="workspace-footer">Smart Agriculture · Equipment requests are confirmed only after the owner accepts.</footer>
     </main>
   );
