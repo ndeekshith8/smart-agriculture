@@ -84,14 +84,14 @@ describe("language preferences", () => {
     expect(sessionStorage.getItem("sa_language")).toBe("te");
   });
 
-  it("falls back to English for missing translations and returns unknown keys", () => {
+  it("returns the translation key when a translation is unknown", () => {
     render(
       <LanguageProvider>
         <LanguageProbe />
       </LanguageProvider>,
     );
 
-    expect(screen.getByText("Plan your crop, one step at a time.")).toBeInTheDocument();
+    expect(screen.getByText("మీ పంటను ఒక్కో దశగా ప్రణాళిక చేయండి.")).toBeInTheDocument();
     expect(screen.getByTestId("missing")).toHaveTextContent("not.a.real.translation");
   });
 
