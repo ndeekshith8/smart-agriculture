@@ -67,4 +67,9 @@ jobs:
         run: npm audit --audit-level=moderate
       - name: Run frontend component tests
         run: npm test
-      - run: npm run build
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Run farmer browser journey
+        run: npm run test:e2e
+      - name: Build frontend for production
+        run: npm run build
