@@ -179,7 +179,7 @@ test("equipment booking: farmer request, owner acceptance, mutual consent, withd
   await expect(page.getByRole("button", { name: "View contact details" })).toBeVisible();
   await page.getByRole("button", { name: "View contact details" }).click();
   await expect(page.getByText(/\+919999999999/)).toBeVisible();
-  await expect(page.getByText(/\+919876543210/)).toBeVisible();
+  await expect(page.getByText("+919876543210", { exact: true })).toBeVisible();
   expect(state.contactViews).toBe(1);
 
   await signInAs(page, "owner");
