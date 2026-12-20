@@ -24,7 +24,7 @@ function money(value) {
   }).format(Number(value));
 }
 
-export default function AdminWorkspace({ user, request, onLogout }) {
+export default function AdminWorkspace({ user, request, onVerified, onLogout }) {
   const { t } = useLanguage();
   const [applications, setApplications] = useState([]);
   const [marketPrices, setMarketPrices] = useState([]);
@@ -205,7 +205,7 @@ export default function AdminWorkspace({ user, request, onLogout }) {
         <div className="user-menu"><LanguageSwitcher /><span>{user.full_name} · Admin</span><button className="text-button" onClick={onLogout}>{t("common.signOut")}</button></div>
       </header>
 
-      <PhoneVerificationPanel user={user} request={request} />\n\n      <section className="workspace-heading">
+      <PhoneVerificationPanel user={user} request={request} onVerified={onVerified} />\n\n      <section className="workspace-heading">
         <div><p className="eyebrow">Administration</p><h1>Platform review.</h1><p>Review owner and expert applications, assign consented crop reports and publish dated market information.</p></div>
         <button className="secondary-button" onClick={loadApplications} disabled={loading}>Refresh</button>
       </section>
