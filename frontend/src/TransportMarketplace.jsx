@@ -198,9 +198,7 @@ export default function TransportMarketplace({ user, request, onSwitchEquipment,
         body: { share_contact: shareContact },
       });
       setContactDetails({});
-      setNotice(shareContact
-        ? "You agreed to share your phone number for this accepted transport booking."
-        : "Your contact-sharing consent has been withdrawn.");
+      setNotice(shareContact ? t("marketplace.contactGrantedNotice") : t("marketplace.contactRevokedNotice"));
       await loadTransport();
     } catch (err) {
       setError(err.message);
@@ -229,22 +227,22 @@ export default function TransportMarketplace({ user, request, onSwitchEquipment,
     return (
       <div className="booking-contact-sharing">
         <p className="muted">
-          Contact sharing: you {ownConsent ? "agreed" : "have not agreed"} · other party {otherConsent ? "agreed" : "has not agreed"}.
+          {ownConsent ? t("marketplace.contactYouAgreed") : t("marketplace.contactYouNotAgreed")} · {otherConsent ? t("marketplace.contactOtherAgreed") : t("marketplace.contactOtherNotAgreed")}
         </p>
         <div className="booking-contact-actions">
           <button className="text-button" disabled={busy} onClick={() => updateContactConsent(booking, !ownConsent)}>
-            {ownConsent ? "Withdraw contact consent" : "Agree to share my phone"}
+            {ownConsent ? t("marketplace.contactWithdraw") : t("marketplace.contactAgree")}
           </button>
           {ownConsent && otherConsent && (
             <button className="secondary-button" disabled={busy} onClick={() => showContactDetails(booking.id)}>
-              View contact details
+              {t("marketplace.contactView")}
             </button>
           )}
         </div>
         {details && (
           <div className="booking-contact-details">
-            <p><strong>Farmer:</strong> {details.farmer.full_name} · {details.farmer.phone_number}</p>
-            <p><strong>Vehicle owner:</strong> {details.owner.full_name} · {details.owner.phone_number}</p>
+            <p><strong>{t("marketplace.contactFarmer")}:</strong> {details.farmer.full_name} · {details.farmer.phone_number}</p>
+            <p><strong>{t("marketplace.contactOwner")}:</strong> {details.owner.full_name} · {details.owner.phone_number}</p>
           </div>
         )}
       </div>
@@ -385,7 +383,7 @@ export default function TransportMarketplace({ user, request, onSwitchEquipment,
         </>
       )}
 
-      <p className="marketplace-privacy-note">Phone numbers stay private until a booking is accepted and both parties agree to share them. Either party can withdraw consent. Transport estimates do not yet include route distance, tolls or loading charges.</p>
+      <p className="marketplace-privacy-note">{t("marketplace.contactPrivacy")} Transport estimates do not yet include route distance, tolls or loading charges.</p>
       <footer className="workspace-footer">Smart Agriculture · A transport request is confirmed only after the owner accepts.</footer>
     </main>
   );
