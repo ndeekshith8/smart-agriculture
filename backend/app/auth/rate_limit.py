@@ -19,8 +19,8 @@ def _fingerprint(value: str) -> str:
     return hmac.new(secret.encode("utf-8"), value.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
-def enforce_login_rate_limit(request: Request, identifier: str, db: Session) -> None:
-    """Apply shared PostgreSQL fixed-window limits without storing raw IPs or identifiers."""
+def enforce_auth_attempt_rate_limit(request: Request, identifier: str, db: Session) -> None:
+    """Apply shared PostgreSQL fixed-window authentication limits without storing raw IPs or identifiers."""
     if db.bind is None or db.bind.dialect.name != "postgresql":
         if settings.app_env.lower() == "production":
             raise HTTPException(status_code=503, detail="Sign-in is temporarily unavailable.")
@@ -33,8 +33,8 @@ def enforce_login_rate_limit(request: Request, identifier: str, db: Session) -> 
     ip = request.client.host if request.client else "unknown"
     normalized_identifier = identifier.strip().lower()
     limits = (
-        (_fingerprint(f"login-ip:{ip}"), now // 60, 20, 60),
-        (_fingerprint(f"login-pair:{ip}:{normalized_identifier}"), now // 900, 5, 900),
+        (_fingerprint(f"auth-attempt-ip:{ip}"), now // 60, 20, 60),
+        (_fingerprint(f"auth-attempt-pair:{ip}:{normalized_identifier}"), now // 900, 5, 900),
     )
 
     retry_after = 0
