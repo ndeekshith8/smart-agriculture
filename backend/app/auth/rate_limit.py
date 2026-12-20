@@ -4,8 +4,8 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, Request, status
+from sqlalchemy import case, delete, func
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -45,28 +45,20 @@ def enforce_login_rate_limit(request: Request, identifier: str, db: Session) -> 
             .on_conflict_do_update(
                 index_elements=[AuthRateLimit.key_hash],
                 set_={
-                    "window_start": window_start,
-                    "attempts": AuthRateLimit.attempts + 1,
+                    "window_start": case(
+                        (AuthRateLimit.window_start == window_start, AuthRateLimit.window_start),
+                        else_=window_start,
+                    ),
+                    "attempts": case(
+                        (AuthRateLimit.window_start == window_start, AuthRateLimit.attempts + 1),
+                        else_=1,
+                    ),
+                    "updated_at": func.now(),
                 },
-                where=AuthRateLimit.window_start == window_start,
             )
-            .returning(AuthRateLimit.attempts, AuthRateLimit.window_start)
+            .returning(AuthRateLimit.attempts)
         )
-        row = db.execute(statement).one_or_none()
-        if row is None:
-            # Existing row belongs to an older fixed window; reset it atomically.
-            reset = (
-                insert(AuthRateLimit)
-                .values(key_hash=key_hash, window_start=window_start, attempts=1)
-                .on_conflict_do_update(
-                    index_elements=[AuthRateLimit.key_hash],
-                    set_={"window_start": window_start, "attempts": 1},
-                )
-                .returning(AuthRateLimit.attempts)
-            )
-            attempts = db.execute(reset).scalar_one()
-        else:
-            attempts = row.attempts
+        attempts = db.execute(statement).scalar_one()
         if attempts > maximum:
             retry_after = max(retry_after, window_seconds - (now % window_seconds))
 
