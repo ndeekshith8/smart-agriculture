@@ -45,6 +45,12 @@ def test_audit_events_are_created_and_admin_only(monkeypatch):
             })
             assert farmer_login.status_code == 200
 
+            failed_login = client.post("/api/v1/auth/login", json={
+                "identifier": "audit-farmer@example.com",
+                "password": "incorrect-password",
+            })
+            assert failed_login.status_code == 401
+
             farmer_events = client.get(
                 "/api/v1/admin/audit-logs",
                 headers={"Authorization": f"Bearer {farmer_token}"},
@@ -78,6 +84,12 @@ def test_audit_events_are_created_and_admin_only(monkeypatch):
             actions = {item["action"] for item in events}
             assert "account.registered" in actions
             assert "auth.login_succeeded" in actions
+            assert "auth.login_failed" in actions
+            failed_event = next(item for item in events if item["action"] == "auth.login_failed")
+            assert failed_event["actor_id"] is None
+            assert failed_event["actor_role"] == "system"
+            assert failed_event["resource_id"] is None
+            assert failed_event["details"] == {"decision": "invalid_credentials"}
             assert all("password" not in item["details"] for item in events)
             assert all("phone_number" not in item["details"] for item in events)
 
@@ -91,7 +103,7 @@ def test_audit_events_are_created_and_admin_only(monkeypatch):
             with Session(engine) as session:
                 rows = session.scalars(select(AuditLog)).all()
                 assert len(rows) >= 3
-                assert all(row.actor_role in {"farmer", "admin"} for row in rows)
+                assert all(row.actor_role in {"farmer", "admin", "system"} for row in rows)
                 event_id = rows[0].id
                 event = session.get(AuditLog, event_id)
                 event.action = "tampered"
