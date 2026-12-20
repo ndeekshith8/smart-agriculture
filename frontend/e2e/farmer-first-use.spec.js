@@ -90,7 +90,7 @@ test("farmer can register, add farm details and start crop progress", async ({ p
   await page.getByRole("button", { name: "Start crop progress" }).click();
 
   await expect(page.getByText("Paddy")).toBeVisible();
-  await expect(page.getByText("Crop progress")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Crop progress" })).toBeVisible();
   expect(requests).toEqual(expect.arrayContaining([
     { path: "/api/v1/auth/register", method: "POST" },
     { path: "/api/v1/farmer/plots", method: "GET" },
