@@ -74,7 +74,7 @@ export default function PhoneVerificationPanel({ user, request }) {
               <label>{t("profile.phoneCode")}<input
                 name="phone_verification_code" type="text" inputMode="numeric" autoComplete="one-time-code"
                 pattern="[0-9]{6}" minLength={6} maxLength={6} value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                 required
               /></label>
               <p className="form-help">{t("profile.phoneCodeExpiry")}</p>
