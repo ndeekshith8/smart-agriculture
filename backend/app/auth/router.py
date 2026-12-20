@@ -696,18 +696,16 @@ def confirm_password_reset(
     request: Request,
     db: Session = Depends(get_db),
 ):
-    enforce_auth_attempt_rate_limit(request, f"password-reset-verify:{payload.challenge_id}", db)
-    try:
-        challenge_id = UUID(payload.challenge_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="The recovery code is invalid or expired.")
-
+    enforce_auth_attempt_rate_limit(request, f"password-reset-verify:{payload.phone_number}", db)
     challenge = db.scalar(
         select(PhoneVerificationChallenge)
         .where(
-            PhoneVerificationChallenge.id == challenge_id,
+            PhoneVerificationChallenge.phone_number == payload.phone_number,
             PhoneVerificationChallenge.purpose == "password_reset",
+            PhoneVerificationChallenge.consumed_at.is_(None),
         )
+        .order_by(PhoneVerificationChallenge.created_at.desc())
+        .limit(1)
         .with_for_update()
     )
     if challenge is None:
@@ -723,7 +721,6 @@ def confirm_password_reset(
         or not user.is_phone_verified
         or user.phone_number != challenge.phone_number
         or user.account_status == "closed"
-        or challenge.consumed_at is not None
         or challenge.attempts >= 5
         or expiry <= now
     ):
