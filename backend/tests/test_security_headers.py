@@ -6,7 +6,7 @@ from app.main import app
 client = TestClient(app)
 
 
-def test_api_responses_include_security_and_no_store_headers():
+def test_responses_include_baseline_security_headers():
     response = client.get("/health/live")
 
     assert response.status_code == 200
@@ -14,6 +14,12 @@ def test_api_responses_include_security_and_no_store_headers():
     assert response.headers["x-frame-options"] == "DENY"
     assert response.headers["referrer-policy"] == "strict-origin-when-cross-origin"
     assert response.headers["permissions-policy"] == "camera=(self), microphone=(self), geolocation=(self)"
+
+
+def test_api_responses_include_no_store_headers():
+    response = client.get("/api/v1/auth/me")
+
+    assert response.status_code == 401
     assert response.headers["cache-control"] == "no-store"
     assert response.headers["pragma"] == "no-cache"
 
