@@ -29,9 +29,9 @@ def make_image(path, color):
 def row(image_path, image_id, group_id, split):
     return {
         "image_path": image_path,
-        "crop": "Rice",
-        "condition": "Blast",
-        "source_id": "plantdoc",
+        "crop": "Groundnut",
+        "condition": "Early_leaf_spot",
+        "source_id": "groundnut_koppal",
         "source_image_id": image_id,
         "group_id": group_id,
         "split": split,
@@ -53,7 +53,7 @@ def test_manifest_validation_creates_class_labels_and_hashes(tmp_path):
     result = validate_manifest(manifest, root, REGISTRY, commercial_use=True)
 
     assert len(result) == 3
-    assert result[0]["class_label"] == "Rice::Blast"
+    assert result[0]["class_label"] == "Groundnut::Early_leaf_spot"
     assert len(result[0]["sha256"]) == 64
     assert result[0]["license_id"] == "CC-BY-4.0"
     assert result[0]["commercial_use_status"] == "allowed_with_attribution"
@@ -126,3 +126,22 @@ def test_manifest_rejects_paths_outside_dataset_root(tmp_path):
 
     with pytest.raises(ManifestError, match="escapes the dataset directory"):
         validate_manifest(manifest, root, REGISTRY)
+
+
+def test_commercial_training_rejects_plantdoc_pending_rights_review(tmp_path):
+    root = tmp_path / "data"
+    make_image(root / "train.jpg", (10, 20, 30))
+    make_image(root / "val.jpg", (20, 30, 40))
+    make_image(root / "test.jpg", (30, 40, 50))
+    manifest = tmp_path / "manifest.csv"
+    rows = [
+        row("train.jpg", "img-1", "plant-1", "train"),
+        row("val.jpg", "img-2", "plant-2", "val"),
+        row("test.jpg", "img-3", "plant-3", "test"),
+    ]
+    for item in rows:
+        item["source_id"] = "plantdoc"
+    write_manifest(manifest, rows)
+
+    with pytest.raises(ManifestError, match="not cleared for commercial training"):
+        validate_manifest(manifest, root, REGISTRY, commercial_use=True)
