@@ -85,7 +85,7 @@ def validate_manifest(
 
     seen_source_ids: set[tuple[str, str]] = set()
     seen_hashes: dict[str, str] = {}
-    group_splits: dict[str, str] = {}
+    group_splits: dict[tuple[str, str], str] = {}
     cleaned: list[dict[str, str]] = []
 
     for line_number, row in enumerate(source_rows, start=2):
@@ -138,11 +138,13 @@ def validate_manifest(
         seen_hashes[file_hash] = str(line_number)
 
         group_id = values["group_id"]
-        previous_split = group_splits.setdefault(group_id, values["split"])
+        group_key = (values["source_id"], group_id)
+        previous_split = group_splits.setdefault(group_key, values["split"])
         if previous_split != values["split"]:
             raise ManifestError(
-                f"Line {line_number}: group '{group_id}' appears in both "
-                f"'{previous_split}' and '{values['split']}' splits."
+                f"Line {line_number}: group '{group_id}' from source "
+                f"'{values['source_id']}' appears in both '{previous_split}' "
+                f"and '{values['split']}' splits."
             )
 
         cleaned.append({
