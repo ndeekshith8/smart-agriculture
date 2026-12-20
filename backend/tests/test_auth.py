@@ -377,13 +377,14 @@ def _verify_registered_phone(client, headers, sender):
         json={"challenge_id": requested.json()["challenge_id"], "code": code},
     )
     assert verified.status_code == 200
+    return code
 
 
 def test_password_reset_requires_verified_phone_and_revokes_existing_sessions(client):
     sender = _CapturingSmsSender()
     app.dependency_overrides[get_sms_sender] = lambda: sender
     headers = _auth_headers(client)
-    _verify_registered_phone(client, headers, sender)
+    phone_verification_code = _verify_registered_phone(client, headers, sender)
 
     requested = client.post(
         "/api/v1/auth/password-reset/request",
@@ -392,6 +393,16 @@ def test_password_reset_requires_verified_phone_and_revokes_existing_sessions(cl
     assert requested.status_code == 202
     assert "challenge_id" not in requested.json()
     reset_code = sender.sent[-1][1]
+
+    wrong_purpose_code = client.post(
+        "/api/v1/auth/password-reset/confirm",
+        json={
+            "phone_number": "+919876543210",
+            "code": phone_verification_code,
+            "new_password": "A-new-strong-password-456",
+        },
+    )
+    assert wrong_purpose_code.status_code == 400
 
     confirmed = client.post(
         "/api/v1/auth/password-reset/confirm",
