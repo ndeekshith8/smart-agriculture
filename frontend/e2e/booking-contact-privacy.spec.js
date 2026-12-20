@@ -197,8 +197,10 @@ test("equipment booking: farmer request, owner acceptance, mutual consent, withd
 test("transport booking: farmer request, owner acceptance and contact release after both consents", async ({ page }) => {
   const state = createBookingBackend(page, "transport");
   await page.addInitScript(() => {
-    sessionStorage.setItem("sa_access_token", "farmer-access");
-    sessionStorage.setItem("sa_refresh_token", "e2e-refresh");
+    if (!sessionStorage.getItem("sa_access_token")) {
+      sessionStorage.setItem("sa_access_token", "farmer-access");
+      sessionStorage.setItem("sa_refresh_token", "e2e-refresh");
+    }
     sessionStorage.setItem("sa_language", "en");
   });
   await page.goto("/");
