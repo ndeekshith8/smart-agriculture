@@ -32,6 +32,18 @@ from app.owners.schemas import (
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
+ 
+def _record_failed_auth_attempt(db: Session) -> None:
+    """Record a failed credential check without retaining the submitted identifier or IP."""
+    record_audit_event(
+        db,
+        actor=None,
+        action="auth.login_failed",
+        resource_type="authentication_attempt",
+        details={"decision": "invalid_credentials"},
+    )
+    db.commit()
+
 
 def _user_response(user: User) -> UserResponse:
     if user.farmer_profile:
@@ -167,6 +179,7 @@ def owner_application_status(payload: LoginRequest, request: Request, db: Sessio
         or user.password_hash is None
         or not verify_password(payload.password, user.password_hash)
     ):
+        _record_failed_auth_attempt(db)
         raise HTTPException(status_code=401, detail="The application details are incorrect.")
 
     profile = db.get(OwnerProfile, user.id)
@@ -255,6 +268,7 @@ def expert_application_status(payload: LoginRequest, request: Request, db: Sessi
         or user.password_hash is None
         or not verify_password(payload.password, user.password_hash)
     ):
+        _record_failed_auth_attempt(db)
         raise HTTPException(status_code=401, detail="The application details are incorrect.")
 
     profile = db.get(AgriculturalExpertProfile, user.id)
@@ -288,6 +302,7 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
         User.phone_number == identifier,
     )))
     if user is None or user.password_hash is None or not verify_password(payload.password, user.password_hash):
+        _record_failed_auth_attempt(db)
         raise HTTPException(status_code=401, detail="The login details are incorrect.")
     if user.role == "owner":
         expire_owner_verification_if_needed(db, user)
