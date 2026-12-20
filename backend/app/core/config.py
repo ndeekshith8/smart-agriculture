@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     auth_cookie_domain: str | None = None
     access_token_minutes: int = 15
     refresh_token_days: int = 7
+    sms_provider: str = "disabled"
+    msg91_authkey: str | None = None
+    msg91_otp_template_id: str | None = None
     weather_provider: str = "disabled"
     weather_geocoding_url: str = "https://geocoding-api.open-meteo.com/v1/search"
     weather_forecast_url: str = "https://api.open-meteo.com/v1/forecast"
