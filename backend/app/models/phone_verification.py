@@ -14,6 +14,7 @@ class PhoneVerificationChallenge(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    purpose: Mapped[str] = mapped_column(String(32), nullable=False, default="phone_verification", server_default="phone_verification")
     phone_number: Mapped[str] = mapped_column(String(20), nullable=False)
     otp_digest: Mapped[str] = mapped_column(String(64), nullable=False)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
