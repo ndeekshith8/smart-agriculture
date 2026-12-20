@@ -1,0 +1,38 @@
+name: Dataset acquisition and intake inventory
+
+on:
+  push:
+    branches:
+      - feature/authentication-foundation
+    paths:
+      - "ml/acquire_mendeley.py"
+      - ".github/workflows/dataset-acquisition.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dataset-acquisition
+  cancel-in-progress: false
+
+jobs:
+  acquire-and-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download and inventory public datasets
+        run: python ml/acquire_mendeley.py --output-dir ml/data/raw/acquired
+      - name: Upload source archives and intake report
+        uses: actions/upload-artifact@v4
+        with:
+          name: smart-agriculture-dataset-intake
+          path: ml/data/raw/acquired/
+          if-no-files-found: error
+          retention-days: 7
