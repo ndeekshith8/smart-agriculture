@@ -40,4 +40,8 @@ This note records the initial dataset choices for the crop-disease research pipe
 
 ## Current status
 
-No dataset has been downloaded, no labels have been converted, and no model has been trained. This is a source-selection and audit plan, not a claim that any model is accurate or ready for farmer use.
+A controlled Digital Green snapshot was downloaded and checked in an earlier validation run. The snapshot contained 989 image files; all files decoded and there were no duplicate paths. The image-level annotation adapter accepted 872 records and sent 117 records to manual review because of conflicting or multi-diagnosis labels. The accepted records covered 223 crop-condition combinations, with a severe long tail: 153 combinations had only one or two images, 47 had three to nine, and 23 had ten or more.
+
+Digital Green remains reserved for independent field-style evaluation, not baseline training. The 117 review records are not accepted labels. Near-duplicate screening, image-quality audit, EXIF review and human visual label review have not yet been completed. The raw archive and audit outputs are not stored in Git.
+
+No training manifest or model checkpoint has been produced, and no model has been trained. The next dataset task is to snapshot the official PlantDoc source, inspect its class folders and source splits, run integrity and duplicate audits, and determine whether defensible group IDs can be established. Groundnut Koppal remains a separate crop-specific candidate until its original-to-derived image families are mapped. This is not a claim that any model is accurate or ready for farmer use.
