@@ -1,6 +1,7 @@
 from app.models.auth_session import AuthSession
 from app.models.audit_log import AuditLog
 from app.models.auth_rate_limit import AuthRateLimit
+from app.models.phone_verification import PhoneVerificationChallenge
 from app.models.disease_report import DiseaseReport
 from app.models.farm import CropCycle, Plot
 from app.models.market import MarketPrice
@@ -21,6 +22,7 @@ __all__ = [
     "OwnerProfile",
     "MarketPrice",
     "Plot",
+    "PhoneVerificationChallenge",
     "TransportBooking",
     "TransportListing",
     "User",
