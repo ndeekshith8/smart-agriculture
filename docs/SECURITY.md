@@ -17,6 +17,13 @@ Security is part of each feature, not a final checklist item.
 - Keep crop images and consultation records private.
 - Collect only information needed for the feature.
 
+## HTTP response hardening
+
+- Return `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY`.
+- Set a restrictive referrer policy and disable browser geolocation permission unless a future feature explicitly requires it.
+- Mark API responses as non-cacheable because they can contain account, farm, booking and consultation information.
+- Send HSTS only in production, after HTTPS termination is correctly configured at the deployment edge.
+
 ## API and database
 
 - Validate all request data.
