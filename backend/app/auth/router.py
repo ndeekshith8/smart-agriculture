@@ -101,6 +101,13 @@ def request_phone_verification(
     db: Session = Depends(get_db),
     sms_sender: SmsSender = Depends(get_sms_sender),
 ):
+    # Serialize challenge issuance per account so parallel requests cannot bypass cooldowns.
+    locked_user = db.scalar(
+        select(User).where(User.id == current_user.id).with_for_update()
+    )
+    if locked_user is None:
+        raise HTTPException(status_code=401, detail="Account is unavailable.")
+    current_user = locked_user
     if not current_user.phone_number:
         raise HTTPException(status_code=400, detail="Add a phone number before requesting verification.")
     if current_user.is_phone_verified:
