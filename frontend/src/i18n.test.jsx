@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { LanguageProvider, LanguageSwitcher, useLanguage } from "./i18n.jsx";
 
 function LanguageProbe() {
@@ -63,6 +63,25 @@ describe("language preferences", () => {
     expect(screen.getByText("Plan your crop, one step at a time.")).toBeInTheDocument();
     expect(sessionStorage.getItem("sa_language")).toBe("en");
     expect(document.documentElement.lang).toBe("en");
+  });
+
+  it("restores the previous language when saving a preference fails", async () => {
+    render(
+      <LanguageProvider>
+        <LanguageSwitcher onChange={() => Promise.reject(new Error("offline"))} />
+        <LanguageProbe />
+      </LanguageProvider>,
+    );
+
+    fireEvent.change(screen.getByRole("combobox", { name: "భాష" }), {
+      target: { value: "en" },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("language")).toHaveTextContent("te");
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not save language");
+    expect(sessionStorage.getItem("sa_language")).toBe("te");
   });
 
   it("falls back to English for missing translations and returns unknown keys", () => {
