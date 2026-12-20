@@ -126,3 +126,29 @@ def test_booking_lookup_indexes_exist_in_postgresql():
         assert index_name in actual_names, (
             f"{table} is missing its booking lookup index."
         )
+
+
+def test_alembic_revision_ids_fit_version_column():
+    """Keep migration identifiers within Alembic's default VARCHAR(32) column."""
+    import ast
+    from pathlib import Path
+
+    migration_dir = Path(__file__).resolve().parents[1] / "migrations" / "versions"
+    revision_ids = []
+    for migration_file in migration_dir.glob("*.py"):
+        if migration_file.name == "__init__.py":
+            continue
+        tree = ast.parse(migration_file.read_text(encoding="utf-8"))
+        for node in tree.body:
+            if isinstance(node, ast.Assign) and any(
+                isinstance(target, ast.Name) and target.id == "revision"
+                for target in node.targets
+            ):
+                if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+                    revision_ids.append((migration_file.name, node.value.value))
+
+    assert revision_ids, "No Alembic migration revision identifiers were discovered."
+    too_long = [(name, revision) for name, revision in revision_ids if len(revision) > 32]
+    assert not too_long, f"Alembic revision IDs exceed VARCHAR(32): {too_long}"
+    values = [revision for _, revision in revision_ids]
+    assert len(values) == len(set(values)), "Alembic revision identifiers must be unique."
