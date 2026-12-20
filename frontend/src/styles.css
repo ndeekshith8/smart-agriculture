@@ -397,3 +397,17 @@ input:focus, select:focus { border-color: #6c9876; box-shadow: 0 0 0 3px rgba(80
   .booking-contact-actions { align-items: stretch; flex-direction: column; }
   .booking-contact-actions button { width: 100%; }
 }
+
+
+/* Phone verification */
+.phone-verification-panel { margin: 8px 0 20px; padding: 20px 23px; }
+.phone-verification-panel .card-heading { margin-bottom: 12px; }
+.phone-verification-panel .card-heading h2 { margin: 0; font-size: 17px; }
+.phone-verification-panel .form-help { max-width: 620px; }
+.phone-verification-form { display: grid; gap: 12px; max-width: 430px; }
+.phone-verification-form label { display: grid; gap: 7px; color: #3c5043; font-size: 11px; font-weight: 600; }
+.phone-verification-form input { max-width: 240px; letter-spacing: .25em; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .phone-verification-panel { padding: 17px; }
+  .phone-verification-panel .card-heading { align-items: flex-start; }
+}
