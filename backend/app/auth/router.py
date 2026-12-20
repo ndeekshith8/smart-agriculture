@@ -2,11 +2,14 @@ from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.auth.cookies import (
+    REFRESH_COOKIE, clear_auth_cookies, cookie_auth_enabled, cookie_token_response, require_csrf,
+)
 from app.auth.dependencies import (
     expire_expert_verification_if_needed, expire_owner_verification_if_needed, get_current_user,
 )
@@ -66,7 +69,7 @@ def _issue_tokens(db: Session, user: User) -> TokenResponse:
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, db: Session = Depends(get_db)):
+def register(payload: RegisterRequest, response: Response, db: Session = Depends(get_db)):
     conditions = []
     if payload.phone_number:
         conditions.append(User.phone_number == payload.phone_number)
@@ -96,7 +99,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="An account already exists with these details.")
-    return response
+    return cookie_token_response(response, response) if cookie_auth_enabled() else response
 
 
 @router.post(
@@ -275,7 +278,7 @@ def expert_application_status(payload: LoginRequest, request: Request, db: Sessi
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     identifier = payload.identifier.strip()
     enforce_auth_attempt_rate_limit(request, identifier, db)
     user = db.scalar(select(User).where(or_(
@@ -310,15 +313,25 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         else:
             detail = "This account is not currently active."
         raise HTTPException(status_code=403, detail=detail)
-    response = _issue_tokens(db, user)
+    tokens = _issue_tokens(db, user)
     db.commit()
-    return response
+    return cookie_token_response(response, tokens) if cookie_auth_enabled() else tokens
 
 
 @router.post("/refresh", response_model=TokenResponse)
-def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
+def refresh(
+    request: Request,
+    response: Response,
+    payload: RefreshRequest | None = None,
+    db: Session = Depends(get_db),
+):
+    refresh_token = payload.refresh_token if payload is not None else request.cookies.get(REFRESH_COOKIE)
+    if not refresh_token:
+        raise HTTPException(status_code=401, detail="Refresh token is required.")
+    if payload is None:
+        require_csrf(request)
     try:
-        claims = decode_token(payload.refresh_token, "refresh")
+        claims = decode_token(refresh_token, "refresh")
         session_id, user_id = UUID(claims["jti"]), UUID(claims["sub"])
     except (jwt.InvalidTokenError, KeyError, ValueError):
         raise HTTPException(status_code=401, detail="Invalid or expired refresh token.")
@@ -339,26 +352,31 @@ def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
     if user is None or user.account_status != "active":
         raise HTTPException(status_code=401, detail="Account is unavailable.")
     auth_session.revoked_at = now
-    response = _issue_tokens(db, user)
+    tokens = _issue_tokens(db, user)
     db.commit()
-    return response
+    return cookie_token_response(response, tokens) if cookie_auth_enabled() else tokens
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(
-    payload: RefreshRequest,
+    request: Request,
+    response: Response,
+    payload: RefreshRequest | None = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    try:
-        claims = decode_token(payload.refresh_token, "refresh")
-        session_id = UUID(claims["jti"])
-    except (jwt.InvalidTokenError, KeyError, ValueError):
-        raise HTTPException(status_code=400, detail="Invalid refresh token.")
-    auth_session = db.get(AuthSession, session_id)
-    if auth_session and auth_session.user_id == current_user.id and auth_session.revoked_at is None:
-        auth_session.revoked_at = datetime.now(timezone.utc)
-        db.commit()
+    refresh_token = payload.refresh_token if payload is not None else request.cookies.get(REFRESH_COOKIE)
+    if refresh_token:
+        try:
+            claims = decode_token(refresh_token, "refresh")
+            session_id = UUID(claims["jti"])
+        except (jwt.InvalidTokenError, KeyError, ValueError):
+            raise HTTPException(status_code=400, detail="Invalid refresh token.")
+        auth_session = db.get(AuthSession, session_id)
+        if auth_session and auth_session.user_id == current_user.id and auth_session.revoked_at is None:
+            auth_session.revoked_at = datetime.now(timezone.utc)
+            db.commit()
+    clear_auth_cookies(response)
     return None
 
 
