@@ -123,10 +123,10 @@ The report measures known-example coverage, accuracy among accepted known exampl
 ## Train the baseline
 
 ```bash
-python ml/train_classifier.py --manifest ml/data/clean_manifest.csv --dataset-root ml/data/raw --output ml/checkpoints/mobilenet_v3_small.pt --epochs 25 --commercial-use
+python -m ml.train_classifier --manifest ml/data/clean_manifest.csv --dataset-root ml/data/raw --output ml/checkpoints/mobilenet_v3_small.pt --epochs 25 --commercial-use
 ```
 
-The baseline uses MobileNetV3-Small at 224 × 224 pixels. Keep `--commercial-use` enabled for a model intended for a commercial product; it checks the licence status recorded in the cleaned manifest. It saves the best checkpoint based on validation macro F1 and reports test accuracy and macro F1.
+The baseline uses MobileNetV3-Small at 224 × 224 pixels. Keep `--commercial-use` enabled for a model intended for a commercial product; it checks the licence status recorded in the cleaned manifest. Before training, it independently checks that a source group and an exact image hash do not appear across different splits, so a modified or hand-edited manifest cannot silently bypass those leakage checks. It saves the best checkpoint based on validation macro F1 and reports test accuracy and macro F1.
 
 ## Evaluate and inspect a sample
 
