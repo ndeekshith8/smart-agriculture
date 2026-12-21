@@ -17,6 +17,8 @@ from torchvision import transforms
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 from tqdm import tqdm
 
+from ml.split_integrity import validate_split_integrity
+
 
 MEAN = (0.485, 0.456, 0.406)
 STD = (0.229, 0.224, 0.225)
@@ -116,6 +118,7 @@ def main() -> None:
     seed_everything(args.seed)
     dataset_root = args.dataset_root.resolve()
     rows = read_manifest(args.manifest)
+    validate_split_integrity(rows)
     if args.commercial_use:
         blocked = sorted({row["source_id"] for row in rows if row["commercial_use_status"] != "allowed_with_attribution"})
         if blocked:
