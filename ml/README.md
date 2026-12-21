@@ -143,3 +143,20 @@ The prediction script is for model development only. Its softmax scores are not 
 ## Important
 
 A high random-split accuracy is not evidence that a model works in farmers' fields. Complete the independent field evaluation, calibration, crop-mismatch checks and out-of-distribution tests in [the AI disease model plan](../docs/AI_DISEASE_MODEL_PLAN.md) before connecting a model to the application. The production API intentionally continues to return `not_configured` until those gates are met.
+
+
+### Check the local training machine
+
+Before installing PyTorch or starting a training run, inspect the laptop environment:
+
+```powershell
+python ml/check_environment.py --data-dir D:\\SmartAgriculture_Data
+```
+
+For a machine-readable report:
+
+```powershell
+python ml/check_environment.py --data-dir D:\\SmartAgriculture_Data --json
+```
+
+The diagnostic reports the Python version, whether `nvidia-smi` is available, NVIDIA GPU and driver details when available, PyTorch/CUDA visibility, GPU VRAM, and free space at the requested data directory. It does not install packages, change drivers, create directories, or start training. If PyTorch is missing, use the environment results to select a compatible installation rather than installing an arbitrary CUDA build.
