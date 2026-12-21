@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import platform
 import random
 from collections import Counter
 from pathlib import Path
@@ -18,6 +19,7 @@ from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 from tqdm import tqdm
 
 from ml.split_integrity import validate_split_integrity
+from ml.training_metadata import build_run_metadata
 
 
 MEAN = (0.485, 0.456, 0.406)
@@ -72,6 +74,15 @@ def seed_everything(seed: int) -> None:
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+    if hasattr(torch.backends, "cudnn"):
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
+
+
+def seed_worker(worker_id: int) -> None:
+    worker_seed = torch.initial_seed() % (2**32)
+    np.random.seed(worker_seed)
+    random.seed(worker_seed)
 
 
 def build_model(num_classes: int, pretrained: bool = True) -> nn.Module:
@@ -141,11 +152,15 @@ def main() -> None:
         dtype=torch.float32,
     )
 
+    loader_generator = torch.Generator()
+    loader_generator.manual_seed(args.seed)
     train_loader = DataLoader(
         CropImageDataset(train_rows, dataset_root, class_to_index, training=True),
         batch_size=args.batch_size,
         shuffle=True,
         num_workers=args.num_workers,
+        generator=loader_generator,
+        worker_init_fn=seed_worker,
     )
     val_loader = DataLoader(
         CropImageDataset(val_rows, dataset_root, class_to_index, training=False),
@@ -161,6 +176,21 @@ def main() -> None:
     )
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    run_metadata = build_run_metadata(
+        args.manifest,
+        rows,
+        class_names,
+        seed=args.seed,
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        learning_rate=args.learning_rate,
+        patience=args.patience,
+        pretrained=not args.no_pretrained,
+        num_workers=args.num_workers,
+        device=str(device),
+        python_version=platform.python_version(),
+        torch_version=str(torch.__version__),
+    )
     model = build_model(len(class_names), pretrained=not args.no_pretrained).to(device)
     optimizer = torch.optim.AdamW(
         model.parameters(),
@@ -216,6 +246,7 @@ def main() -> None:
                 "best_validation_macro_f1": best_f1,
                 "epoch": epoch,
                 "training_seed": args.seed,
+                "run_metadata": run_metadata,
             }, args.output)
         else:
             epochs_without_improvement += 1
@@ -235,6 +266,7 @@ def main() -> None:
         "best_validation_macro_f1": best_f1,
         "test": test_metrics,
         "history": history,
+        "run_metadata": checkpoint["run_metadata"],
         "note": "Research baseline only. Do not enable farmer-facing diagnosis until independent field evaluation, calibration, OOD testing and expert review are complete.",
     }
     metrics_path = args.output.with_suffix(".metrics.json")
